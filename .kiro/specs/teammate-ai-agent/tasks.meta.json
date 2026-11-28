@@ -1,0 +1,471 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Set up project structure, shared types, and EventBus": [
+      {
+        "executionId": "34c0f514-1791-4888-a15d-212f5fb47882",
+        "chatSessionId": "sess_32222c50-ad07-4f57-9bb0-c2066aaa2652",
+        "timestamp": 1795583136373
+      },
+      {
+        "executionId": "34c0f514-1791-4888-a15d-212f5fb47882",
+        "chatSessionId": "sess_32222c50-ad07-4f57-9bb0-c2066aaa2652",
+        "timestamp": 1795583141155
+      },
+      {
+        "executionId": "b430b3e9-a3ad-4f8f-af4c-43f5422ba3c6",
+        "chatSessionId": "sess_5b014eb0-4bfe-4195-a511-6d385a176ca8",
+        "timestamp": 1795583162481
+      },
+      {
+        "executionId": "b430b3e9-a3ad-4f8f-af4c-43f5422ba3c6",
+        "chatSessionId": "sess_5b014eb0-4bfe-4195-a511-6d385a176ca8",
+        "timestamp": 1795583276394
+      }
+    ],
+    "2.1 Implement `WorkItemIndex` backed by an in-memory `Map` with a single async event queue": [
+      {
+        "executionId": "34c0f514-1791-4888-a15d-212f5fb47882",
+        "chatSessionId": "sess_32222c50-ad07-4f57-9bb0-c2066aaa2652",
+        "timestamp": 1795583136444
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583297758
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583302366
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583798894
+      }
+    ],
+    "3.1 Implement `ConfigStore` with `get()` and `update()` methods": [
+      {
+        "executionId": "34c0f514-1791-4888-a15d-212f5fb47882",
+        "chatSessionId": "sess_32222c50-ad07-4f57-9bb0-c2066aaa2652",
+        "timestamp": 1795583136504
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583297783
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583303877
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583800591
+      }
+    ],
+    "4. Checkpoint — Ensure all tests pass": [
+      {
+        "executionId": "34c0f514-1791-4888-a15d-212f5fb47882",
+        "chatSessionId": "sess_32222c50-ad07-4f57-9bb0-c2066aaa2652",
+        "timestamp": 1795583136548
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583297826
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583804233
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583832441
+      }
+    ],
+    "5.1 Implement `detectConcurrentEdits`, `detectDecisionConflicts`, `detectDependencyConflicts` pure sub-functions": [
+      {
+        "executionId": "34c0f514-1791-4888-a15d-212f5fb47882",
+        "chatSessionId": "sess_32222c50-ad07-4f57-9bb0-c2066aaa2652",
+        "timestamp": 1795583136574
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583297857
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583834595
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795584270537
+      }
+    ],
+    "6.1 Implement `CoopEngine.evaluate(snapshot, existing): CoopOpportunity[]`": [
+      {
+        "executionId": "34c0f514-1791-4888-a15d-212f5fb47882",
+        "chatSessionId": "sess_32222c50-ad07-4f57-9bb0-c2066aaa2652",
+        "timestamp": 1795583136606
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583297884
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583836275
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795584272409
+      }
+    ],
+    "7.1 Implement `ResolutionEngine.propose(conflict, config): PendingResolution`": [
+      {
+        "executionId": "34c0f514-1791-4888-a15d-212f5fb47882",
+        "chatSessionId": "sess_32222c50-ad07-4f57-9bb0-c2066aaa2652",
+        "timestamp": 1795583136634
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583297920
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795584275732
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795584556252
+      }
+    ],
+    "8. Checkpoint — Ensure all tests pass": [
+      {
+        "executionId": "34c0f514-1791-4888-a15d-212f5fb47882",
+        "chatSessionId": "sess_32222c50-ad07-4f57-9bb0-c2066aaa2652",
+        "timestamp": 1795583136661
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583297945
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795584558202
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795584575616
+      }
+    ],
+    "9.1 Implement `NotifScheduler` with `enqueue(notification)` and `flush(now): { immediate, deferred }`": [
+      {
+        "executionId": "34c0f514-1791-4888-a15d-212f5fb47882",
+        "chatSessionId": "sess_32222c50-ad07-4f57-9bb0-c2066aaa2652",
+        "timestamp": 1795583136688
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583297972
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795584577771
+      },
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903127214
+      }
+    ],
+    "10.1 Implement `AuditWriter` with `append(entry)` and `query(filter): AuditEntry[]`": [
+      {
+        "executionId": "34c0f514-1791-4888-a15d-212f5fb47882",
+        "chatSessionId": "sess_32222c50-ad07-4f57-9bb0-c2066aaa2652",
+        "timestamp": 1795583136715
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583298001
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795584579743
+      },
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903065583
+      }
+    ],
+    "11.1 Implement `WorkspaceSync` wrapping `WorkspaceConnector`": [
+      {
+        "executionId": "34c0f514-1791-4888-a15d-212f5fb47882",
+        "chatSessionId": "sess_32222c50-ad07-4f57-9bb0-c2066aaa2652",
+        "timestamp": 1795583136743
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583298037
+      },
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903129636
+      },
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903196098
+      }
+    ],
+    "12.1 Implement `NotifDispatch.send(notification, teammate)` with primary/secondary channel failover": [
+      {
+        "executionId": "34c0f514-1791-4888-a15d-212f5fb47882",
+        "chatSessionId": "sess_32222c50-ad07-4f57-9bb0-c2066aaa2652",
+        "timestamp": 1795583136768
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583298070
+      },
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903130122
+      },
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903196915
+      }
+    ],
+    "13. Checkpoint — Ensure all tests pass": [
+      {
+        "executionId": "34c0f514-1791-4888-a15d-212f5fb47882",
+        "chatSessionId": "sess_32222c50-ad07-4f57-9bb0-c2066aaa2652",
+        "timestamp": 1795583136796
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583298097
+      },
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903199662
+      },
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903265327
+      }
+    ],
+    "14. Implement shared fast-check arbitraries": [
+      {
+        "executionId": "34c0f514-1791-4888-a15d-212f5fb47882",
+        "chatSessionId": "sess_32222c50-ad07-4f57-9bb0-c2066aaa2652",
+        "timestamp": 1795583136821
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583298121
+      },
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903268085
+      },
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903361581
+      }
+    ],
+    "15.1 Implement `InspectionCycle` class that wires all core components together": [
+      {
+        "executionId": "34c0f514-1791-4888-a15d-212f5fb47882",
+        "chatSessionId": "sess_32222c50-ad07-4f57-9bb0-c2066aaa2652",
+        "timestamp": 1795583136848
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583298147
+      },
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903363668
+      },
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903505823
+      }
+    ],
+    "15.2 Implement inactivity detection inside the Inspection_Cycle": [
+      {
+        "executionId": "34c0f514-1791-4888-a15d-212f5fb47882",
+        "chatSessionId": "sess_32222c50-ad07-4f57-9bb0-c2066aaa2652",
+        "timestamp": 1795583136877
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583298172
+      },
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903507998
+      },
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903557467
+      }
+    ],
+    "16. Implement weekly Cooperation_Summary report generation": [
+      {
+        "executionId": "34c0f514-1791-4888-a15d-212f5fb47882",
+        "chatSessionId": "sess_32222c50-ad07-4f57-9bb0-c2066aaa2652",
+        "timestamp": 1795583136904
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583298199
+      },
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903559430
+      },
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903646861
+      }
+    ],
+    "17. Final Checkpoint — Ensure all tests pass": [
+      {
+        "executionId": "34c0f514-1791-4888-a15d-212f5fb47882",
+        "chatSessionId": "sess_32222c50-ad07-4f57-9bb0-c2066aaa2652",
+        "timestamp": 1795583136929
+      },
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583298237
+      },
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903649023
+      },
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903658602
+      }
+    ],
+    "2. Implement WorkItemIndex": [
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583798943
+      }
+    ],
+    "3. Implement ConfigStore": [
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795583800618
+      }
+    ],
+    "5. Implement ConflictEngine": [
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795584270572
+      }
+    ],
+    "6. Implement CoopEngine": [
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795584272437
+      }
+    ],
+    "7. Implement ResolutionEngine": [
+      {
+        "executionId": "24086658-0e7e-44e7-a6d3-636e948c0b2e",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795584556281
+      }
+    ],
+    "10. Implement AuditWriter": [
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903065618
+      }
+    ],
+    "9. Implement NotifScheduler": [
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903127239
+      }
+    ],
+    "11. Implement WorkspaceSync (Shell)": [
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903196136
+      }
+    ],
+    "12. Implement NotifDispatch (Shell)": [
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903196938
+      }
+    ],
+    "15. Implement the Inspection_Cycle orchestrator": [
+      {
+        "executionId": "8545bf56-453a-4473-b5e5-f355abbbd81c",
+        "chatSessionId": "sess_ccba301d-bca7-48a9-b6c6-dca942e052fb",
+        "timestamp": 1795903557505
+      }
+    ]
+  }
+}
