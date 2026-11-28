@@ -451,6 +451,53 @@ export class InspectionCycle {
     return summary;
   }
 
+  /** Reject a pending resolution. The conflict stays open for a new proposal or manual handling. */
+  rejectResolution(id: ResolutionId, actor: TeammateId): Result<PendingResolution, string> {
+    const res = this.resolutions.get(id);
+    if (!res) return { ok: false, error: `Unknown resolution ${id}` };
+    if (res.status !== 'awaiting_approval') {
+      return { ok: false, error: `Resolution ${id} is ${res.status}` };
+    }
+    if (!res.requiredApprovers.includes(actor) && actor !== this.teamLeadId) {
+      return { ok: false, error: `${actor} is not an approver for ${id}` };
+    }
+    const rejected: PendingResolution = { ...res, status: 'rejected' };
+    this.resolutions.set(id, rejected);
+    this.audit(AuditActionType.ResolutionRejected, {
+      actorId: actor,
+      conflictId: res.conflictId,
+      resolutionId: id,
+      affectedWorkItems: res.affectedWorkItems,
+      detail: `Rejected by ${actor}`,
+    });
+    return { ok: true, value: rejected };
+  }
+
+  /** Accept or dismiss a cooperation opportunity (Req 2.4, 2.5). Dismissed ones are not re-suggested. */
+  resolveOpportunity(
+    id: CoopId,
+    decision: 'accepted' | 'dismissed',
+    actor: TeammateId,
+  ): Result<CoopOpportunity, string> {
+    const opp = this.coop.get(id);
+    if (!opp) return { ok: false, error: `Unknown opportunity ${id}` };
+    if (opp.status !== 'open') return { ok: false, error: `Opportunity ${id} is already ${opp.status}` };
+    const updated: CoopOpportunity = { ...opp, status: decision };
+    this.coop.set(id, updated);
+    this.audit(
+      decision === 'accepted'
+        ? AuditActionType.CoopOpportunityAccepted
+        : AuditActionType.CoopOpportunityDismissed,
+      {
+        actorId: actor,
+        affectedWorkItems: opp.relatedWorkItems,
+        affectedTeammates: opp.involvedTeammates,
+        detail: `${actor} ${decision} cooperation opportunity ${id}`,
+      },
+    );
+    return { ok: true, value: updated };
+  }
+
   /** Mark a delivered notification as acknowledged so it is no longer re-sent. */
   acknowledge(id: NotificationId): void {
     const sent = this.sentConflictNotifs.get(id);

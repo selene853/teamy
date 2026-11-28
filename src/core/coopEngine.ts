@@ -109,6 +109,9 @@ function cosineSimilarity(
   return dot / (Math.sqrt(magA) * Math.sqrt(magB));
 }
 
+/** Minimum number of shared path segments for the path-prefix signal to fire. */
+const MIN_PATH_PREFIX_DEPTH = 2;
+
 /** Similarity threshold: pairs with cosine similarity ≥ this are considered. */
 const KEYWORD_SIMILARITY_THRESHOLD = 0.3;
 
@@ -268,7 +271,9 @@ export function createCoopEngine(): CoopEngine {
           // A pair qualifies if at least one signal fires.
           const hasDepSignal  = sharedDepCount > 0;
           const hasKwSignal   = kwSim >= KEYWORD_SIMILARITY_THRESHOLD;
-          const hasPathSignal = prefixDepth > 0;
+          // A lone top-level folder (e.g. "src") is shared by almost every item
+          // and says nothing about related work, so require two shared segments.
+          const hasPathSignal = prefixDepth >= MIN_PATH_PREFIX_DEPTH;
 
           if (!hasDepSignal && !hasKwSignal && !hasPathSignal) continue;
 

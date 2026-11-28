@@ -1,0 +1,172 @@
+/**
+ * Demo API server for the Teamy UI. No framework: plain node:http.
+ * Run with `npm run server` (port 8787).
+ */
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { CONFIG_BOUNDS, type AgentConfig, type CoopId, type ResolutionId, type TeammateId } from '../src/types.js';
+import { answer, type AssistantContext } from './assistant.js';
+import { createRuntime, TEAM_LEAD, type Runtime } from './runtime.js';
+
+const PORT = Number(process.env.PORT ?? 8787);
+
+let rt: Runtime = createRuntime();
+
+async function startAgent(): Promise<void> {
+  rt.cycle.start();
+  await rt.run();
+}
+
+function snapshot(runtime: Runtime) {
+  const conflicts = [...runtime.cycle.getConflicts().values()];
+  const resolutions = [...runtime.cycle.getResolutions().values()];
+  const config = runtime.configStore.get();
+  const lastRunAt = runtime.getLastRunAt();
+  const report = runtime.getLastReport();
+  const audit = runtime.audit.query({}).slice().reverse().slice(0, 300);
+  return {
+    now: new Date(),
+    agent: {
+      enabled: runtime.cycle.isEnabled,
+      lastRunAt: lastRunAt ?? null,
+      nextRunAt: lastRunAt && runtime.cycle.isEnabled ? new Date(lastRunAt.getTime() + config.inspectionIntervalMs) : null,
+      lastReport: report
+        ? {
+            newConflicts: report.newConflicts.length,
+            newOpportunities: report.newOpportunities.length,
+            escalated: report.escalated.length,
+            dispatched: report.dispatched,
+            pollFailed: report.pollFailed ?? false,
+            skipped: report.skipped ?? null,
+          }
+        : null,
+    },
+    teamLeadId: TEAM_LEAD,
+    teammates: runtime.teammates,
+    workItems: runtime.getItems(),
+    conflicts: conflicts.map((c) => ({
+      ...c,
+      resolution: resolutions.filter((r) => r.conflictId === c.id).at(-1) ?? null,
+    })),
+    opportunities: [...runtime.cycle.getOpportunities().values()],
+    notifications: runtime.inbox.slice().reverse().slice(0, 200),
+    audit,
+    config,
+    configBounds: CONFIG_BOUNDS,
+  };
+}
+
+function send(res: ServerResponse, status: number, body: unknown): void {
+  res.writeHead(status, { 'content-type': 'application/json' });
+  res.end(JSON.stringify(body));
+}
+
+async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const chunks: Buffer[] = [];
+  for await (const c of req) chunks.push(c as Buffer);
+  if (chunks.length === 0) return {};
+  try {
+    const v: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    return v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const url = new URL(req.url ?? '/', 'http://localhost');
+  const path = url.pathname;
+  const method = req.method ?? 'GET';
+
+  if (method === 'GET' && path === '/api/state') return send(res, 200, snapshot(rt));
+
+  if (method === 'POST' && path === '/api/cycle') {
+    const report = await rt.run();
+    return send(res, 200, { skipped: report.skipped ?? null, state: snapshot(rt) });
+  }
+
+  if (method === 'POST' && path === '/api/agent/disable') {
+    rt.cycle.disable();
+    return send(res, 200, snapshot(rt));
+  }
+  if (method === 'POST' && path === '/api/agent/enable') {
+    await rt.cycle.enable();
+    return send(res, 200, snapshot(rt));
+  }
+
+  let m = path.match(/^\/api\/resolutions\/([^/]+)\/(approve|reject)$/);
+  if (method === 'POST' && m) {
+    const body = await readJson(req);
+    const actor = (str(body.actor) || TEAM_LEAD) as TeammateId;
+    const id = decodeURIComponent(m[1] ?? '') as ResolutionId;
+    const r =
+      m[2] === 'approve' ? await rt.cycle.approveResolution(id, actor) : rt.cycle.rejectResolution(id, actor);
+    return send(res, r.ok ? 200 : 400, r.ok ? snapshot(rt) : { error: r.error });
+  }
+
+  m = path.match(/^\/api\/opportunities\/([^/]+)\/(accept|dismiss)$/);
+  if (method === 'POST' && m) {
+    const body = await readJson(req);
+    const actor = (str(body.actor) || TEAM_LEAD) as TeammateId;
+    const r = rt.cycle.resolveOpportunity(
+      decodeURIComponent(m[1] ?? '') as CoopId,
+      m[2] === 'accept' ? 'accepted' : 'dismissed',
+      actor,
+    );
+    return send(res, r.ok ? 200 : 400, r.ok ? snapshot(rt) : { error: r.error });
+  }
+
+  if (method === 'PUT' && path === '/api/config') {
+    const body = await readJson(req);
+    const patch: Partial<AgentConfig> = {};
+    for (const k of Object.keys(CONFIG_BOUNDS) as (keyof AgentConfig)[]) {
+      if (k in body) {
+        const v = body[k];
+        if (typeof v !== 'number' || !Number.isFinite(v)) return send(res, 400, { error: `${k} must be a number` });
+        patch[k] = v;
+      }
+    }
+    const r = rt.configStore.update(patch, TEAM_LEAD);
+    if (!r.ok) return send(res, 400, { error: r.error.message, invalidFields: r.error.invalidFields });
+    return send(res, 200, snapshot(rt));
+  }
+
+  if (method === 'POST' && path === '/api/assistant') {
+    const body = await readJson(req);
+    const c = body.context && typeof body.context === 'object' ? (body.context as AssistantContext) : {};
+    return send(res, 200, answer(rt, str(body.question), c));
+  }
+
+  if (method === 'POST' && path === '/api/assistant/notify') {
+    const body = await readJson(req);
+    const r = await rt.sendDirect(str(body.teammateId) as TeammateId, str(body.text), str(body.relatedEntityId));
+    return send(res, r.ok ? 200 : 400, r.ok ? snapshot(rt) : { error: r.error });
+  }
+
+  if (method === 'POST' && path === '/api/demo/simulate') {
+    const message = rt.simulateActivity();
+    await rt.run();
+    return send(res, 200, { message, state: snapshot(rt) });
+  }
+
+  if (method === 'POST' && path === '/api/demo/reset') {
+    rt.cycle.disable();
+    rt = createRuntime();
+    await startAgent();
+    return send(res, 200, snapshot(rt));
+  }
+
+  send(res, 404, { error: 'Not found' });
+}
+
+createServer((req, res) => {
+  handle(req, res).catch((err: unknown) => {
+    console.error(err);
+    send(res, 500, { error: err instanceof Error ? err.message : 'Internal error' });
+  });
+}).listen(PORT, () => {
+  console.log(`Teamy API listening on http://localhost:${PORT}`);
+});
+
+await startAgent();
