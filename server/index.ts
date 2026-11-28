@@ -5,11 +5,21 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { CONFIG_BOUNDS, type AgentConfig, type CoopId, type ResolutionId, type TeammateId } from '../src/types.js';
 import { answer, type AssistantContext } from './assistant.js';
-import { createRuntime, TEAM_LEAD, type Runtime } from './runtime.js';
+import { createGitHubConnector, parseRepo } from '../src/shell/githubConnector.js';
+import { createRuntime, TEAM_LEAD, type GitHubSource, type Runtime } from './runtime.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
 
-let rt: Runtime = createRuntime();
+/** Where the agent reads work items from. Survives "reset demo data". */
+let sourceOpts: { github?: GitHubSource } = {};
+const envRepo = parseRepo(process.env.GITHUB_REPO ?? '');
+if (envRepo) {
+  sourceOpts = { github: { ...envRepo, ...(process.env.GITHUB_TOKEN ? { token: process.env.GITHUB_TOKEN } : {}) } };
+} else if (process.env.GITHUB_REPO) {
+  console.warn('GITHUB_REPO must look like "owner/name". Starting with demo data.');
+}
+
+let rt: Runtime = createRuntime(sourceOpts);
 
 async function startAgent(): Promise<void> {
   rt.cycle.start();
@@ -41,7 +51,8 @@ function snapshot(runtime: Runtime) {
         : null,
     },
     teamLeadId: TEAM_LEAD,
-    teammates: runtime.teammates,
+    source: runtime.source,
+    teammates: runtime.getTeammates(),
     workItems: runtime.getItems(),
     conflicts: conflicts.map((c) => ({
       ...c,
@@ -152,7 +163,38 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
 
   if (method === 'POST' && path === '/api/demo/reset') {
     rt.cycle.disable();
-    rt = createRuntime();
+    rt = createRuntime(sourceOpts);
+    await startAgent();
+    return send(res, 200, snapshot(rt));
+  }
+
+  if (method === 'POST' && path === '/api/source/github') {
+    const body = await readJson(req);
+    const parsed = parseRepo(str(body.repo).replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/$/, ''));
+    if (!parsed) return send(res, 400, { error: 'Enter the repository as owner/name, for example octocat/Hello-World.' });
+    const token = str(body.token).trim();
+    // Prove the connection works before replacing the running agent.
+    try {
+      await createGitHubConnector({
+        ...parsed,
+        ...(token ? { token } : {}),
+        maxPages: 1,
+        includePullRequestFiles: false,
+      }).fetchAll();
+    } catch (err) {
+      return send(res, 400, { error: err instanceof Error ? err.message : 'Could not connect to GitHub.' });
+    }
+    rt.cycle.disable();
+    sourceOpts = { github: { ...parsed, ...(token ? { token } : {}) } };
+    rt = createRuntime(sourceOpts);
+    await startAgent();
+    return send(res, 200, snapshot(rt));
+  }
+
+  if (method === 'POST' && path === '/api/source/demo') {
+    rt.cycle.disable();
+    sourceOpts = {};
+    rt = createRuntime(sourceOpts);
     await startAgent();
     return send(res, 200, snapshot(rt));
   }

@@ -198,10 +198,11 @@ export function App() {
           })
         }
         onReset={() => {
-          if (window.confirm('Reset all demo data and start over?')) {
+          const demo = state.source.kind === 'demo';
+          if (window.confirm(demo ? 'Reset all demo data and start over?' : 'Re-sync from GitHub? Detected conflicts and approvals will be cleared.')) {
             setChats({});
             setSelectedKey(null);
-            void guard(() => api.reset(), 'Demo data reset.');
+            void guard(() => api.reset(), demo ? 'Demo data reset.' : 'Re-synced from GitHub.');
           }
         }}
       />

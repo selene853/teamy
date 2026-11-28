@@ -47,4 +47,6 @@ export const api = {
     }),
   simulate: () => request<{ message: string; state: AppState }>('POST', '/api/demo/simulate'),
   reset: () => request<AppState>('POST', '/api/demo/reset'),
+  connectGithub: (repo: string, token: string) => request<AppState>('POST', '/api/source/github', { repo, token }),
+  useDemo: () => request<AppState>('POST', '/api/source/demo'),
 };

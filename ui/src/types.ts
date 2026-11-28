@@ -88,6 +88,7 @@ export interface AgentConfig {
 
 export interface AppState {
   now: string;
+  source: { kind: 'demo' | 'github'; label: string };
   agent: {
     enabled: boolean;
     lastRunAt: string | null;

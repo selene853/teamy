@@ -48,11 +48,11 @@ export function Sidebar({ state, view, onView, onSimulate, onReset, busy }: Prop
       </nav>
       <div className="demo-tools">
         <span className="demo-label">Demo tools</span>
-        <button className="ghost" disabled={busy} onClick={onSimulate}>
+        <button className="ghost" disabled={busy || state.source.kind !== 'demo'} onClick={onSimulate} title={state.source.kind !== 'demo' ? 'Only available with demo data' : undefined}>
           Simulate teammate activity
         </button>
         <button className="ghost" disabled={busy} onClick={onReset}>
-          Reset demo data
+          {state.source.kind === 'demo' ? 'Reset demo data' : 'Re-sync from GitHub'}
         </button>
       </div>
       <div className="me">

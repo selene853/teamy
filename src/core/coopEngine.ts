@@ -222,7 +222,8 @@ export function createCoopEngine(): CoopEngine {
       existing: CoopRegistry,
     ): CoopOpportunity[] {
       const dismissed = buildDismissedSet(existing);
-      const items = Array.from(snapshot.values());
+      // Closed work can't be coordinated on, so it never forms an opportunity.
+      const items = Array.from(snapshot.values()).filter((i) => i.status !== 'closed');
       const opportunities: CoopOpportunity[] = [];
 
       // Pre-compute TF vectors for all items (keyword signal).

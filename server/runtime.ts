@@ -9,6 +9,7 @@ import { createResolutionEngine, DEFAULT_TEAM_LEAD_ID } from '../src/core/resolu
 import { createWorkItemIndex } from '../src/core/workItemIndex.js';
 import { createAuditWriter } from '../src/shell/auditWriter.js';
 import { createNotifDispatch } from '../src/shell/notifDispatch.js';
+import { createGitHubConnector } from '../src/shell/githubConnector.js';
 import { createWorkspaceSync, type WorkspaceConnector } from '../src/shell/workspaceSync.js';
 import { createInspectionCycle, type CycleReport } from '../src/agent/inspectionCycle.js';
 import type {
@@ -73,20 +74,63 @@ function seed(now: number): WorkItem[] {
   ];
 }
 
-export function createRuntime() {
-  const clockStart = Date.now();
-  let items = seed(clockStart);
+export interface GitHubSource {
+  owner: string;
+  repo: string;
+  /** Held in memory only. Never logged, never sent to the UI. */
+  token?: string;
+}
 
-  const connector: WorkspaceConnector = {
-    subscribe: () => () => undefined,
-    fetchAll: async () => items.map((i) => ({ ...i })),
-  };
+export interface SourceInfo {
+  kind: 'demo' | 'github';
+  label: string;
+}
+
+export function createRuntime(opts: { github?: GitHubSource } = {}) {
+  const github = opts.github;
+  const source: SourceInfo = github
+    ? { kind: 'github', label: `${github.owner}/${github.repo}` }
+    : { kind: 'demo', label: 'Demo data' };
+  const clockStart = Date.now();
+  let items: WorkItem[] = github ? [] : seed(clockStart);
+
+  const connector: WorkspaceConnector = github
+    ? (() => {
+        const inner = createGitHubConnector({
+          owner: github.owner,
+          repo: github.repo,
+          ...(github.token ? { token: github.token } : {}),
+        });
+        return {
+          subscribe: inner.subscribe,
+          fetchAll: async () => {
+            const fetched = await inner.fetchAll();
+            items = fetched;
+            return fetched;
+          },
+        };
+      })()
+    : {
+        subscribe: () => () => undefined,
+        fetchAll: async () => items.map((i) => ({ ...i })),
+      };
 
   const bus = createEventBus();
   const audit = createAuditWriter();
   const configStore = createConfigStore();
   const inbox: Notification[] = [];
-  const byId = new Map(TEAMMATES.map((t) => [t.id, t]));
+  /** Demo: fixed roster. GitHub: everyone who owns an item, plus the Team Lead. */
+  const getTeammates = (): Teammate[] => {
+    if (!github) return TEAMMATES;
+    const ids = [...new Set(items.map((i) => i.assigneeId))].sort();
+    return [
+      TEAMMATES[0]!,
+      ...ids.map((id): Teammate => ({ id, name: id, preferredChannel: 'in_app', role: 'teammate' })),
+    ];
+  };
+  const findTeammate = (id: TeammateId): Teammate | undefined =>
+    getTeammates().find((t) => t.id === id) ??
+    (github ? { id, name: id, preferredChannel: 'in_app', role: 'teammate' } : undefined);
 
   const dispatch = createNotifDispatch(
     {
@@ -109,7 +153,7 @@ export function createRuntime() {
     resolutionEngine: createResolutionEngine({ teamLeadId: TEAM_LEAD }),
     dispatch,
     audit,
-    resolveTeammate: (id) => byId.get(id),
+    resolveTeammate: findTeammate,
     eventBus: bus,
     teamLeadId: TEAM_LEAD,
     timers: {
@@ -130,6 +174,7 @@ export function createRuntime() {
 
   /** Demo helper: a teammate starts editing a file someone else is already changing. */
   function simulateActivity(): string {
+    if (github) return 'Simulation is only available with demo data. Disconnect from GitHub to use it.';
     const stamp = new Date();
     if (!items.some((i) => i.id === wid('407'))) {
       items = [
@@ -155,7 +200,7 @@ export function createRuntime() {
   }
 
   function sendDirect(recipient: TeammateId, body: string, relatedEntityId: string) {
-    const teammate = byId.get(recipient);
+    const teammate = findTeammate(recipient);
     if (!teammate) return { ok: false as const, error: `Unknown teammate ${recipient}` };
     const n: Notification = {
       id: `direct-${Date.now()}-${Math.random().toString(36).slice(2, 7)}` as NotificationId,
@@ -174,7 +219,8 @@ export function createRuntime() {
     audit,
     configStore,
     inbox,
-    teammates: TEAMMATES,
+    source,
+    getTeammates,
     getItems: () => items,
     run,
     simulateActivity,

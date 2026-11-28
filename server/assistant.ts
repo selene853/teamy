@@ -38,7 +38,7 @@ const SEVERITY_REASON: Record<Conflict['severity'], string> = {
 
 export function answer(rt: Runtime, question: string, ctx: AssistantContext): AssistantReply {
   const q = question.toLowerCase();
-  const name = (id: string) => rt.teammates.find((t) => t.id === id)?.name ?? id;
+  const name = (id: string) => rt.getTeammates().find((t) => t.id === id)?.name ?? id;
   const items = new Map(rt.getItems().map((i) => [i.id as string, i]));
   const itemLabel = (id: string) => `#${id} ${items.get(id)?.title ?? ''}`.trim();
 

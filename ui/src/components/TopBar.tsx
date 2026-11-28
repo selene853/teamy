@@ -31,6 +31,9 @@ export function TopBar({ state, query, onQuery, onRun, onToggleAgent, assistantO
         aria-label="Search"
       />
       <div className="topbar-right">
+        <span className={`source-tag ${state.source.kind}`} title="Where work items come from">
+          {state.source.kind === 'github' ? `GitHub · ${state.source.label}` : state.source.label}
+        </span>
         <span className="agent-status">
           <span className={`dot ${agent.enabled ? 'on' : 'off'}`} />
           {status}

@@ -207,3 +207,7 @@ summary { cursor: pointer; }
   .span-2 { grid-column: auto; }
   .inbox { grid-template-columns: 1fr; height: auto; }
 }
+
+.field input.wide { width: 100%; max-width: 360px; }
+.source-tag { font-size: 12px; padding: 3px 10px; border-radius: 12px; background: #eceef2; color: var(--muted); }
+.source-tag.github { background: #e9f5ee; color: #1f7a4d; }

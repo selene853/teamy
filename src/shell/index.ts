@@ -26,3 +26,5 @@ export type {
   DeliveryAttempt,
   DispatchResult,
 } from './notifDispatch.js';
+export { createGitHubConnector, parseRepo, GitHubError, REPO_PATTERN } from './githubConnector.js';
+export type { GitHubConnectorOptions } from './githubConnector.js';
