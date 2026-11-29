@@ -57,6 +57,7 @@ Each type is one definition in `src/core/conflictTypes.ts`: its detector, the pr
 2. Write a pure detector in `src/core/conflictDetectors.ts`.
 3. Add one definition to `src/core/conflictTypes.ts`. The compiler reports an error until you do.
 4. Add tests, then run `npm test` and `npm run typecheck`.
+In Kiro you can skip the manual steps: type `/new-conflict-type <your idea>`. The hook follows the steering doc in `.kiro/steering/new-conflict-type.md` and writes the detector, definition, tests, demo data and docs for you.
 ## Teamy Ghost (desktop pet)
 
 A small ghost that floats above your windows on macOS and reacts to the dashboard. Start Teamy first (`npm run dev`), then:

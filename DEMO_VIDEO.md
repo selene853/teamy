@@ -34,8 +34,8 @@ Target length: 2:45 (limit 3:00). Platform: macOS, recorded from the real runnin
 | --- | --- | --- | --- |
 | 2:22-2:27 | Kiro IDE with the project open and the `.kiro/specs/teammate-ai-agent/` files. | "Specs: 7 requirements, 16 properties" | We built Teamy in Kiro, starting from one spec. |
 | 2:27-2:33 | Terminal: `npm test`, ending on "158 passed". | "Property-based tests: fast-check" | The spec's sixteen correctness properties run as property-based tests. |
-| 2:33-2:39 | `.kiro/hooks/` file list. | "5 hooks" | Five hooks automate the Devpost write-up, the demo script, publishing and Figma. |
-| 2:39-2:42 | `.kiro/settings/mcp.json` showing the Figma power. | "Power: Figma MCP" | The Figma power connects the UI to Figma. No steering docs or custom agents. |
+| 2:33-2:39 | `.kiro/hooks/` file list. | "6 hooks" | Six hooks automate the Devpost write-up, the demo script, adding new conflict types, publishing and Figma. |
+| 2:39-2:42 | `.kiro/settings/mcp.json` showing the Figma power. | "Power: Figma MCP. Steering: new-conflict-type" | One steering doc guides new conflict types. |
 
 Run `npm test` before recording so it passes on camera. The commands to type on camera: `npm test`, `ls .kiro/hooks`, `ls .kiro/specs/teammate-ai-agent`.
 
