@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Push to GitHub",
+      "trigger": "UserPromptSubmit",
+      "action": {
+        "type": "command",
+        "command": "if grep -q '/gh-push'; then cat <<'EOF'\nThe user invoked /gh-push. Do the following in the workspace root, stopping at the first failure and reporting it:\n1. Run `git branch --show-current`. If it is `main` or `master`, STOP and tell the user; do not commit or push. Offer to create a new branch instead.\n2. Run `git status --short` and `git diff`. If there are no changes and nothing unpushed, report that and stop.\n3. Scan changed files and the diff for secrets (API keys, tokens, private keys, .env files, credentials). If anything looks suspicious, STOP and report it without committing.\n4. Stage with `git add -A`, excluding any files flagged in step 3.\n5. Write a concise conventional commit message from the diff and run `git commit -m`.\n6. Run `git push -u origin <current-branch>`. Never use --force.\n7. Report the branch, commit hash, and remote URL.\nEOF\nfi"
+      },
+      "description": "When a message contains '/gh-push', guides the agent to scan for secrets, commit, and push the current branch to origin. Refuses on main.",
+      "enabled": true
+    }
+  ]
+}

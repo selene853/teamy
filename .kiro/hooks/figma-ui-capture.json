@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Capture UI to Figma",
+      "trigger": "UserPromptSubmit",
+      "description": "When a message asks to generate a UI example graph (or contains /figma-capture), guides the agent to capture the running Teamy UI into the Teamy UI Figma file.",
+      "action": {
+        "type": "command",
+        "command": "if grep -qiE '/figma-capture|(generate|create|make|build).{0,30}ui.{0,30}(example|graph|mockup|screen)|ui example graph'; then cat <<'EOF'\nThe user asked to generate a UI example graph. Capture the running Teamy UI into Figma, stopping at the first failure and reporting it:\n1. Figma target: file key F8qdbiAYAMALFD3lRbaduM (\"Teamy UI\", plan \"hh\"), unless the user named a different file. Reuse an existing Figma session for this task or create one.\n2. Make sure both servers are up. Check with `lsof -nP -iTCP:5173 -iTCP:8787 -sTCP:LISTEN`. Start any missing one in the background with stdin kept open, or it exits immediately: `nohup sh -c 'sleep 3000 | npm run ui' > /tmp/teamy-ui.log 2>&1 &` and `nohup sh -c 'sleep 3000 | npm run server' > /tmp/teamy-api.log 2>&1 &`. Confirm `curl -s -o /dev/null -w '%{http_code}' http://localhost:5173/api/state` returns 200. Without the API the capture is only the \"Can't reach Teamy\" error screen.\n3. Make sure `ui/index.html` contains `<script src=\"https://mcp.figma.com/mcp/html-to-design/capture.js\" async></script>` before `</head>`, and that `curl -s http://localhost:5173/` serves it. Never commit this line.\n4. Call generate_figma_design with the file key to get a new capture ID, open the returned localhost:5173 hash URL with `open` (use figmadelay=4000), then poll every 5 seconds until status is completed.\n5. Take a get_screenshot of the new node and confirm it shows the real UI, not an error screen. If it is an error screen, fix the cause and capture again.\n6. Report the Figma node link. If the user wants other screens, tell them to use the capture toolbar in the browser.\nEOF\nfi",
+        "timeout": 10
+      }
+    }
+  ]
+}

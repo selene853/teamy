@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Apply Figma changes to UI code",
+      "trigger": "UserPromptSubmit",
+      "description": "When a message contains /figma-sync, or a Figma design link plus words like apply/sync/pull/update, guides the agent to read the edited Figma frame and update the Teamy React UI to match.",
+      "action": {
+        "type": "command",
+        "command": "if grep -qiE '/figma-sync|(apply|sync|pull|bring|update|implement).{0,40}(figma|design).{0,40}(change|edit|back|code|ui)|figma\\.com/design/[^ \"]*node-id.{0,80}(apply|sync|pull|update|implement)|(apply|sync|pull|update|implement).{0,80}figma\\.com/design/[^ \"]*node-id'; then cat <<'EOF'\nThe user wants changes made in Figma applied back to the Teamy UI code. Stop at the first failure and report it:\n1. Get the frame link. It must be a figma.com/design URL with node-id (default file F8qdbiAYAMALFD3lRbaduM, \"Teamy UI\"). If the message has no node-specific link, ask for one (right-click the frame, Copy link to selection) and stop. Reuse an existing Figma session for this task or create one.\n2. Read the design with get_design_context and get_screenshot for that node. Treat it as a design reference, not code to paste. Ask the user what they changed if it is not obvious.\n3. Compare with the running app at http://localhost:5173 and the code. Components live in ui/src/components (Sidebar, TopBar, SummaryCards, InboxView, Detail, AssistantPanel, Overview, Settings, Reports, Notifications, AuditLog, Common). Styles live in ui/src/styles.css, which defines CSS variables (--bg, --panel, --ink, --muted, --line, ...).\n4. Change only what differs. Map colors and spacing to existing CSS variables where they match; edit a variable only if the change is meant to apply everywhere. Keep existing component structure, class naming, and data flow. Do not hardcode text that comes from the API or demo data, and do not touch server/ or src/.\n5. Before editing, run `git status --short ui/` and `git diff ui/` so you do not overwrite uncommitted edits you did not make. If the files you need are being changed by another process, stop and ask.\n6. Run `npm run typecheck`. Then reload the app and compare it with the Figma screenshot. Fix remaining differences.\n7. Report which files changed and what changed, plus anything in the design you could not apply (for example placeholder text or features with no backing data). Do not commit.\nEOF\nfi",
+        "timeout": 10
+      }
+    }
+  ]
+}
