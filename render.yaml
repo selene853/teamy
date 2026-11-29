@@ -1,0 +1,13 @@
+# Render Blueprint: one web service that runs the API and serves the built dashboard.
+services:
+  - type: web
+    name: teamy
+    runtime: node
+    plan: free
+    # tsx and vite are devDependencies, so install them even though NODE_ENV=production.
+    buildCommand: npm ci --include=dev && npm run build:ui
+    startCommand: npm run server
+    healthCheckPath: /api/state
+    envVars:
+      - key: NODE_VERSION
+        value: 20

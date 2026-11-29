@@ -3,6 +3,9 @@
  * Run with `npm run server` (port 8787).
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { extname, join, normalize, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { CONFIG_BOUNDS, type AgentConfig, type CoopId, type ResolutionId, type TeammateId } from '../src/types.js';
 import { conflictTypeDef, describeConflictTypes } from '../src/core/conflictTypes.js';
 import { answer, type AssistantContext } from './assistant.js';
@@ -10,6 +13,41 @@ import { createGitHubConnector, parseRepo } from '../src/shell/githubConnector.j
 import { createRuntime, TEAM_LEAD, type GitHubSource, type Runtime } from './runtime.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
+/** Built UI (`npm run build:ui`). When present, this server also serves the dashboard. */
+const UI_DIST = fileURLToPath(new URL('../ui/dist', import.meta.url));
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.json': 'application/json',
+  '.map': 'application/json',
+};
+/** Serve a file from the built UI, falling back to index.html for client-side routes. */
+function serveStatic(pathname: string, res: ServerResponse): boolean {
+  if (!existsSync(join(UI_DIST, 'index.html'))) return false;
+  let rel: string;
+  try {
+    rel = normalize(decodeURIComponent(pathname));
+  } catch {
+    return false;
+  }
+  let file = join(UI_DIST, rel);
+  if (file !== UI_DIST && !file.startsWith(UI_DIST + sep)) return false;
+  if (!existsSync(file) || !statSync(file).isFile()) {
+    if (extname(rel) !== '') return false;
+    file = join(UI_DIST, 'index.html');
+  }
+  const immutable = file.includes(`${sep}assets${sep}`);
+  res.writeHead(200, {
+    'content-type': MIME[extname(file)] ?? 'application/octet-stream',
+    'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
+  });
+  res.end(readFileSync(file));
+  return true;
+}
 
 /** Where the agent reads work items from. Survives "reset demo data". */
 let sourceOpts: { github?: GitHubSource } = {};
@@ -210,6 +248,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     return send(res, 200, snapshot(rt));
   }
 
+  if (method === 'GET' && !path.startsWith('/api/') && serveStatic(path, res)) return;
   send(res, 404, { error: 'Not found' });
 }
 

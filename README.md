@@ -44,6 +44,16 @@ Limits to know about:
 - **Polling.** Changes are picked up on each inspection (every 5 minutes by default), not pushed.
 - **Token storage.** The token stays in the server's memory. It is not written to disk and is never sent back to the UI.
 
+## Deploy
+The API server also serves the built dashboard, so one Node service runs the whole app. The repo includes a Render Blueprint (`render.yaml`).
+1. Push the repo to GitHub.
+2. In Render, choose **New > Blueprint**, pick the repo and apply. Render builds with `npm ci --include=dev && npm run build:ui` and starts `npm run server`.
+3. Open the `https://teamy-<id>.onrender.com` URL Render shows. That is the link for Devpost.
+Notes:
+- **No setup needed.** The app runs on demo data. To read a real repository, add `GITHUB_REPO` (and optionally `GITHUB_TOKEN`) as environment variables in Render.
+- **Free plan sleeps.** After about 15 minutes idle the first request takes 30 to 60 seconds. Open the link yourself shortly before judging, or use a paid plan.
+- **State is in memory.** A restart or redeploy resets the demo data, and **Simulate teammate activity** changes are shared by everyone using the link.
+- **Locally:** `npm run build:ui && npm run server`, then open http://localhost:8787.
 ## Conflict types
 Teamy flags four kinds of conflict. The **Conflict types** page in the dashboard lists them with the rule, the evidence and the proposed action.
 | Type | Flags |
@@ -81,7 +91,12 @@ It needs macOS 13 or later and Apple's Swift tools (Xcode or the Command Line To
 - **Hover** shows the current status.
 - **Right-click** offers Check now, Snooze for 1 hour, and Quit.
 
-It checks `http://localhost:8787` every 30 seconds. Set `TEAMY_API` or `TEAMY_UI` to point it elsewhere. To see what it would show without opening a window, run `swift run --package-path pet -c release TeamyGhost --status`.
+It checks `http://localhost:8787` every 30 seconds. Set `TEAMY_API` or `TEAMY_UI` to point it elsewhere.
+To run the pet against a deployed Teamy, point both variables at the deployed URL (the server serves the API and the dashboard from the same address):
+```sh
+TEAMY_API=https://<your-app>.onrender.com TEAMY_UI=https://<your-app>.onrender.com npm run pet
+```
+The pet is a native macOS app, so it is not part of the website. Run it locally, or show it in the demo video. To see what it would show without opening a window, run `swift run --package-path pet -c release TeamyGhost --status`.
 
 ## Other scripts
 
