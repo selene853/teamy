@@ -42,6 +42,31 @@ Limits to know about:
 - **Polling.** Changes are picked up on each inspection (every 5 minutes by default), not pushed.
 - **Token storage.** The token stays in the server's memory. It is not written to disk and is never sent back to the UI.
 
+## Teamy Ghost (desktop pet)
+
+A small ghost that floats above your windows on macOS and reacts to the dashboard. Start Teamy first (`npm run dev`), then:
+
+```sh
+npm run pet
+```
+
+It needs macOS 13 or later and Apple's Swift tools (Xcode or the Command Line Tools). The first build takes a minute.
+
+| Dashboard state | The ghost |
+| --- | --- |
+| Nothing needs you | Floats and blinks |
+| Conflicts awaiting approval | Bobs faster with an orange glow and says how many |
+| High-severity conflict | Turns red, shakes and looks alarmed |
+| New cooperation opportunity | Glows blue, smiles and announces it for a few seconds |
+| Agent paused or Teamy not running | Goes pale and sleeps |
+
+- **Click** opens the dashboard at what it's alerting about.
+- **Drag** moves it. It remembers where you put it.
+- **Hover** shows the current status.
+- **Right-click** offers Check now, Snooze for 1 hour, and Quit.
+
+It checks `http://localhost:8787` every 30 seconds. Set `TEAMY_API` or `TEAMY_UI` to point it elsewhere. To see what it would show without opening a window, run `swift run --package-path pet -c release TeamyGhost --status`.
+
 ## Other scripts
 
 | Script | Purpose |

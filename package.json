@@ -11,7 +11,8 @@
     "ui": "vite --config ui/vite.config.ts",
     "dev": "concurrently -k -n api,ui \"npm:server\" \"npm:ui\"",
     "build:ui": "vite build --config ui/vite.config.ts",
-    "typecheck": "tsc --noEmit && tsc -p server/tsconfig.json && tsc -p ui/tsconfig.json"
+    "typecheck": "tsc --noEmit && tsc -p server/tsconfig.json && tsc -p ui/tsconfig.json",
+    "pet": "swift run --package-path pet -c release TeamyGhost"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

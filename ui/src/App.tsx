@@ -16,11 +16,17 @@ import type { AppState, AssistantAction } from './types';
 
 const POLL_MS = 10_000;
 const LIST_VIEWS: View[] = ['inbox', 'conflicts', 'cooperation'];
+const ALL_VIEWS: View[] = ['inbox', 'overview', 'conflicts', 'cooperation', 'reports', 'notifications', 'audit', 'settings'];
+
+/** Deep links: ?view=settings opens a view, &select=first opens its first item. */
+const params = new URLSearchParams(window.location.search);
+const initialView = ALL_VIEWS.find((v) => v === params.get('view')) ?? 'inbox';
+const selectFirst = params.get('select') === 'first';
 
 export function App() {
   const [state, setState] = useState<AppState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [view, setView] = useState<View>('inbox');
+  const [view, setView] = useState<View>(initialView);
   const [query, setQuery] = useState('');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [assistantOpen, setAssistantOpen] = useState(true);
@@ -56,6 +62,16 @@ export function App() {
       clearInterval(t);
     };
   }, []);
+
+  // Deep link: pick the first item once data has loaded.
+  const deepLinked = useRef(false);
+  useEffect(() => {
+    if (!state || deepLinked.current || !selectFirst) return;
+    deepLinked.current = true;
+    const kinds = view === 'conflicts' ? ['conflict'] : view === 'cooperation' ? ['opportunity'] : ['conflict', 'opportunity', 'report'];
+    const first = buildItems(state, kinds as ('conflict' | 'opportunity' | 'report')[]).find((i) => !i.done);
+    if (first) setSelectedKey(first.key);
+  }, [state, view]);
 
   const guard = useCallback(
     async (fn: () => Promise<AppState | void>, ok?: string) => {
