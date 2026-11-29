@@ -31,6 +31,7 @@ export function App() {
   const [query, setQuery] = useState('');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [assistantOpen, setAssistantOpen] = useState(true);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem('teamy.sidebarCollapsed') === '1');
   const [chats, setChats] = useState<Record<string, ChatMessage[]>>({});
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ msg: string; bad: boolean } | null>(null);
@@ -203,8 +204,15 @@ export function App() {
   })();
 
   return (
-    <div className="app">
+    <div className={`app ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       <Sidebar
+        collapsed={sidebarCollapsed}
+        onToggle={() =>
+          setSidebarCollapsed((c) => {
+            localStorage.setItem('teamy.sidebarCollapsed', c ? '0' : '1');
+            return !c;
+          })
+        }
         state={state}
         view={view}
         onView={changeView}

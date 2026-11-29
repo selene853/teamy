@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="50" height="60" viewBox="0 0 50 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="ghost">
+<path id="Vector" d="M25 0.75C11.61 0.75 0.75 11.61 0.75 25V51C0.75 55.56 3.5 59.25 8.75 59.25C12.5 59.25 15 57.5 16.5 54.75C18 57.5 21 59.25 25 59.25C29 59.25 32 57.5 33.5 54.75C35 57.5 37.5 59.25 41.25 59.25C46.5 59.25 49.25 55.56 49.25 51V25C49.25 11.61 38.39 0.75 25 0.75Z" fill="#FFF0CD" stroke-width="1.5" stroke-linejoin="round" stroke="#9A6D39"/>
+<g id="Half-lidded bored eyes">
+<path id="Bored eye &#194;&#183; left" d="M12.282 14.2786H20.282M12.982 14.2786C12.982 19.7786 19.582 19.7786 19.582 14.2786M16.282 14.2786V16.6786" stroke-width="1.5" stroke="#9A6D39"/>
+<path id="Bored eye &#194;&#183; right" d="M30.282 14.2786H38.282M30.982 14.2786C30.982 19.7786 37.582 19.7786 37.582 14.2786M34.282 14.2786V16.6786" stroke-width="1.5" stroke="#9A6D39"/>
+</g>
+</g>
+</svg>

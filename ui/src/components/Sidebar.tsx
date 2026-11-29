@@ -24,9 +24,11 @@ interface Props {
   onSimulate(): void;
   onReset(): void;
   busy: boolean;
+  collapsed: boolean;
+  onToggle(): void;
 }
 
-export function Sidebar({ state, view, onView, onSimulate, onReset, busy }: Props) {
+export function Sidebar({ state, view, onView, onSimulate, onReset, busy, collapsed, onToggle }: Props) {
   const openConflicts = state.conflicts.filter((c) => c.status !== 'resolved').length;
   const openCoop = state.opportunities.filter((o) => o.status === 'open').length;
   const badge = (v: View): number | undefined =>
@@ -34,7 +36,10 @@ export function Sidebar({ state, view, onView, onSimulate, onReset, busy }: Prop
   const lead = state.teammates.find((t) => t.id === state.teamLeadId);
 
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar ${collapsed ? 'collapsed' : ''}`}>
+      <button className="sidebar-toggle" onClick={onToggle} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed}>
+        {collapsed ? '›' : '‹'}
+      </button>
       <div className="brand">Teamy</div>
       <nav>
         {NAV.map((n) => {

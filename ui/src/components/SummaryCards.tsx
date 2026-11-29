@@ -18,10 +18,10 @@ export function SummaryCards({ state }: { state: AppState }) {
 
   return (
     <div className="stats">
-      <StatCard label="Open conflicts" value={open} tone="red" />
-      <StatCard label="Awaiting approval" value={needsMeCount(state)} tone="amber" />
-      <StatCard label="Cooperation opportunities" value={coop} tone="blue" />
-      <StatCard label="Inactive teammates" value={inactive} tone="plain" />
+      <StatCard label="Open conflicts" value={open} tone="red" ghost />
+      <StatCard label="Awaiting approval" value={needsMeCount(state)} tone="amber" ghost />
+      <StatCard label="Cooperation opportunities" value={coop} tone="blue" ghost />
+      <StatCard label="Inactive teammates" value={inactive} tone="plain" ghost />
     </div>
   );
 }
