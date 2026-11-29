@@ -3,6 +3,7 @@ import { api } from './api';
 import type { Actions, ChatMessage, View } from './actions';
 import { AssistantPanel } from './components/AssistantPanel';
 import { AuditLog } from './components/AuditLog';
+import { ConflictTypes } from './components/ConflictTypes';
 import { InboxView } from './components/InboxView';
 import { Notifications } from './components/Notifications';
 import { Overview } from './components/Overview';
@@ -16,7 +17,7 @@ import type { AppState, AssistantAction } from './types';
 
 const POLL_MS = 10_000;
 const LIST_VIEWS: View[] = ['inbox', 'conflicts', 'cooperation'];
-const ALL_VIEWS: View[] = ['inbox', 'overview', 'conflicts', 'cooperation', 'reports', 'notifications', 'audit', 'settings'];
+const ALL_VIEWS: View[] = ['inbox', 'overview', 'conflicts', 'cooperation', 'conflict-types', 'reports', 'notifications', 'audit', 'settings'];
 
 /** Deep links: ?view=settings opens a view, &select=first opens its first item. */
 const params = new URLSearchParams(window.location.search);
@@ -188,6 +189,8 @@ export function App() {
         );
       case 'overview':
         return <Overview state={state} actions={actions} onView={changeView} busy={busy} />;
+      case 'conflict-types':
+        return <ConflictTypes state={state} onView={changeView} />;
       case 'reports':
         return <Reports state={state} />;
       case 'notifications':

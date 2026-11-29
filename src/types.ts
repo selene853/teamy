@@ -19,6 +19,13 @@ export type AuditId = string & { readonly _brand: 'AuditId' };
 // Core domain models
 // ---------------------------------------------------------------------------
 
+/** Inclusive line numbers, [start, end], in the file as it was before the change. */
+export type LineRange = readonly [number, number];
+export interface ChangedFile {
+  filename: string;
+  /** Lines this change edits or inserts at, in the base version of the file. Empty when unknown. */
+  ranges: LineRange[];
+}
 export interface WorkItem {
   id: WorkItemId;
   title: string;
@@ -33,11 +40,15 @@ export interface WorkItem {
   lastModifiedBy: TeammateId;
   /** Path/key uniquely identifying the edited resource */
   resourceKey: string;
+  /** Files this item changes and which lines. Only filled when the source can provide it (GitHub with a token). */
+  changedFiles?: ChangedFile[];
 }
 
+/** Every conflict type the agent can detect. Add the id here and register a definition in core/conflictTypes.ts. */
+export type ConflictType = 'resource' | 'decision' | 'dependency' | 'overlap';
 export interface Conflict {
   id: ConflictId;
-  type: 'resource' | 'decision' | 'dependency';
+  type: ConflictType;
   severity: 'low' | 'medium' | 'high';
   status: 'open' | 'in_resolution' | 'resolved' | 'escalated';
   affectedWorkItems: WorkItemId[];

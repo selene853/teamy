@@ -64,6 +64,7 @@ The Teammate AI Agent is an intelligent system embedded within a team collaborat
 4. WHEN a Conflict is detected, THE Agent SHALL assign the Conflict a severity level of "low", "medium", or "high" based on the number of Teammates affected, the criticality of the Work_Items involved, and the estimated delivery impact.
 5. WHEN a Conflict is detected, THE Agent SHALL send a Notification to all Teammates involved within 5 minutes, including the Conflict type, severity, and affected Work_Items.
 6. THE Agent SHALL maintain a Conflict registry with the status ("open", "in_resolution", "resolved", "escalated") of every detected Conflict.
+7. WHEN two open Work_Items last changed by different Teammates edit overlapping lines of the same file, THE Agent SHALL detect a Conflict and classify it as a "line overlap conflict" with a severity of at least "medium". Line ranges are read only when the Workspace source provides them, and only line numbers are kept.
 
 ---
 

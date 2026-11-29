@@ -27,14 +27,9 @@ export function makeLookup(s: AppState): Lookup {
   return { name: (id) => names.get(id) ?? id, item: (id) => items.get(id) };
 }
 
-export function conflictTitle(c: Conflict, l: Lookup): string {
-  const [a, b] = c.affectedWorkItems;
-  if (c.type === 'resource') {
-    const file = (a && l.item(a)?.resourceKey) || 'the same file';
-    return `Both editing ${file}`;
-  }
-  if (c.type === 'decision') return `Conflicting decisions: #${a} vs #${b}`;
-  return `Dependency issue: #${a} depends on #${b}`;
+/** The server builds titles from the conflict type registry. */
+export function conflictTitle(c: Conflict, _l: Lookup): string {
+  return c.title;
 }
 
 function conflictNote(c: Conflict, now: number): string {
@@ -108,23 +103,7 @@ export function buildItems(s: AppState, kinds: ItemKind[]): InboxItem[] {
   return out.sort((a, b) => a.rank - b.rank || new Date(b.at).getTime() - new Date(a.at).getTime());
 }
 
-export const TYPE_LABEL: Record<Conflict['type'], string> = {
-  resource: 'Resource conflict',
-  decision: 'Decision conflict',
-  dependency: 'Dependency conflict',
-};
 
-export function findingText(c: Conflict, l: Lookup): string {
-  const a = c.affectedWorkItems[0] ? l.item(c.affectedWorkItems[0]) : undefined;
-  const b = c.affectedWorkItems[1] ? l.item(c.affectedWorkItems[1]) : undefined;
-  if (!a || !b) return 'Teamy found overlapping changes between these work items.';
-  if (c.type === 'resource') {
-    return `${l.name(a.lastModifiedBy)} (#${a.id}) and ${l.name(b.lastModifiedBy)} (#${b.id}) are both changing ${a.resourceKey}.`;
-  }
-  if (c.type === 'decision') {
-    return `#${a.id} and #${b.id} both work in ${a.codebaseArea} but target different versions of the same dependency (${a.keywords.filter((k) => /-v\d/.test(k)).join(', ')} vs ${b.keywords.filter((k) => /-v\d/.test(k)).join(', ')}).`;
-  }
-  const what =
-    b.status === 'closed' ? 'closed' : b.status === 'blocked' ? 'blocked' : `changed by ${l.name(b.lastModifiedBy)}`;
-  return `#${a.id} depends on #${b.id}, which was ${what} without ${l.name(a.assigneeId)} being told.`;
+export function findingText(c: Conflict, _l: Lookup): string {
+  return c.finding;
 }

@@ -26,6 +26,7 @@ import type {
   ResolutionResult,
 } from '../types.js';
 import type { WorkItemIndex } from './workItemIndex.js';
+import { conflictTypeDef } from './conflictTypes.js';
 
 // ---------------------------------------------------------------------------
 // Well-known sentinel for the Team_Lead approver slot
@@ -232,23 +233,5 @@ export function createResolutionEngine(
 // ---------------------------------------------------------------------------
 
 function buildProposedAction(conflict: Conflict): string {
-  const itemList = conflict.affectedWorkItems.join(', ');
-
-  switch (conflict.type) {
-    case 'resource':
-      return (
-        `Resolve concurrent edit conflict on shared resource: ` +
-        `coordinate with teammates to merge or serialise changes on work items [${itemList}].`
-      );
-    case 'decision':
-      return (
-        `Resolve decision conflict: align on the target API/schema version ` +
-        `across work items [${itemList}] before proceeding.`
-      );
-    case 'dependency':
-      return (
-        `Resolve dependency conflict: notify the depender and re-evaluate ` +
-        `the work item dependency chain for [${itemList}].`
-      );
-  }
+  return conflictTypeDef(conflict.type).proposeAction(conflict);
 }

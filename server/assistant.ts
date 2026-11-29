@@ -3,6 +3,7 @@
  * affected, why something was flagged, what needs attention.
  */
 import type { Conflict, CoopOpportunity, PendingResolution, TeammateId } from '../src/types.js';
+import { conflictTypeDef } from '../src/core/conflictTypes.js';
 import type { Runtime } from './runtime.js';
 
 export interface AssistantContext {
@@ -24,11 +25,6 @@ export interface AssistantReply {
   suggestions: string[];
 }
 
-const TYPE_REASON: Record<Conflict['type'], string> = {
-  resource: 'two teammates changed the same file',
-  decision: 'work items in the same area target different versions of the same dependency',
-  dependency: 'an item depends on another item that was closed, blocked or changed by someone else',
-};
 
 const SEVERITY_REASON: Record<Conflict['severity'], string> = {
   high: 'It is high because a blocked item is in play, or three or more teammates are affected.',
@@ -72,7 +68,7 @@ export function answer(rt: Runtime, question: string, ctx: AssistantContext): As
     }
     if (/why|flag|detect|reason/.test(q)) {
       return {
-        answer: `Teamy flagged this because ${TYPE_REASON[conflict.type]}. ${SEVERITY_REASON[conflict.severity]}`,
+        answer: `Teamy flagged this because ${conflictTypeDef(conflict.type).reason}. ${SEVERITY_REASON[conflict.severity]}`,
         actions: [],
         suggestions,
       };

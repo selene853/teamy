@@ -63,8 +63,8 @@ function seed(now: number): WorkItem[] {
     item({ id: '301', title: 'Migrate checkout to Payments API v2', description: 'Switch checkout calls to the v2 client.', status: 'in_progress', assignee: 'ana', hoursAgo: 3, keywords: ['api-v2', 'payments', 'checkout'], codebaseArea: 'src/payments', resourceKey: 'src/payments/client.ts' }, now),
     item({ id: '318', title: 'Adopt Payments API v3 client', description: 'Move payments to the v3 client.', status: 'blocked', assignee: 'ben', hoursAgo: 2, keywords: ['api-v3', 'payments'], codebaseArea: 'src/payments', resourceKey: 'src/payments/v3.ts' }, now),
     item({ id: '322', title: 'Refund flow rewrite', description: 'Rework refunds on top of the payments client.', status: 'open', assignee: 'chloe', hoursAgo: 5, deps: ['301', '318'], keywords: ['refund', 'payments'], codebaseArea: 'src/refunds', resourceKey: 'src/refunds/flow.ts' }, now),
-    item({ id: '405', title: 'Harden session expiry', description: 'Shorten token lifetime.', status: 'in_progress', assignee: 'ben', hoursAgo: 1, keywords: ['session', 'auth'], codebaseArea: 'src/auth', resourceKey: 'src/auth/session.ts' }, now),
-    item({ id: '406', title: 'Add session refresh', description: 'Silent refresh for long sessions.', status: 'in_progress', assignee: 'dev', hoursAgo: 2, keywords: ['session', 'refresh'], codebaseArea: 'src/auth', resourceKey: 'src/auth/session.ts' }, now),
+    item({ id: '405', title: 'Harden session expiry', description: 'Shorten token lifetime.', status: 'in_progress', assignee: 'ben', hoursAgo: 1, keywords: ['session', 'auth'], codebaseArea: 'src/auth', resourceKey: 'src/auth/session.ts', changedFiles: [{ filename: 'src/auth/session.ts', ranges: [[40, 62]] }] }, now),
+    item({ id: '406', title: 'Add session refresh', description: 'Silent refresh for long sessions.', status: 'in_progress', assignee: 'dev', hoursAgo: 2, keywords: ['session', 'refresh'], codebaseArea: 'src/auth', resourceKey: 'src/auth/session.ts', changedFiles: [{ filename: 'src/auth/session.ts', ranges: [[55, 80]] }] }, now),
     item({ id: '210', title: 'Rate limiter service', description: 'Shared rate limiter.', status: 'in_progress', assignee: 'dev', modifiedBy: 'ben', hoursAgo: 4, keywords: ['rate-limit'], codebaseArea: 'src/infra', resourceKey: 'src/infra/limiter.ts' }, now),
     item({ id: '212', title: 'Throttle login attempts', description: 'Use the rate limiter on login.', status: 'open', assignee: 'chloe', hoursAgo: 6, deps: ['210'], keywords: ['login', 'throttle'], codebaseArea: 'src/login', resourceKey: 'src/login/throttle.ts' }, now),
     item({ id: '98', title: 'Ledger schema', description: 'Ledger tables.', status: 'in_progress', assignee: 'ben', hoursAgo: 8, keywords: ['ledger'], codebaseArea: 'src/ledger/schema', resourceKey: 'src/ledger/schema.sql' }, now),
@@ -191,6 +191,7 @@ export function createRuntime(opts: { github?: GitHubSource } = {}) {
           lastModifiedAt: stamp,
           lastModifiedBy: tid('priya'),
           resourceKey: 'src/auth/session.ts',
+          changedFiles: [{ filename: 'src/auth/session.ts', ranges: [[8, 14]] }],
         },
       ];
       return 'Priya started editing src/auth/session.ts, which Ben and Dev are already changing.';

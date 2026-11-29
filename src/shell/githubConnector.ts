@@ -15,7 +15,7 @@
  * The issues API does not say who last edited an item, so lastModifiedBy is
  * the assignee. There are no webhooks here: changes arrive through polling.
  */
-import type { TeammateId, WorkItem, WorkItemId } from '../types.js';
+import type { ChangedFile, LineRange, TeammateId, WorkItem, WorkItemId } from '../types.js';
 import type { WorkspaceConnector } from './workspaceSync.js';
 
 export interface GitHubConnectorOptions {
@@ -58,8 +58,25 @@ interface GhIssue {
 interface GhFile {
   filename: string;
   changes?: number;
+  status?: string;
+  patch?: string;
 }
 
+/**
+ * Reads the lines a diff edits, in the base version of the file, from the
+ * `@@ -a,b +c,d @@` hunk headers of a GitHub `patch`. A pure insertion (b = 0)
+ * counts as the single line it is inserted after. Only line numbers are kept.
+ */
+export function parsePatchRanges(patch: string | undefined): LineRange[] {
+  if (!patch) return [];
+  const out: LineRange[] = [];
+  for (const m of patch.matchAll(/^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@/gm)) {
+    const start = Number(m[1]);
+    const len = m[2] === undefined ? 1 : Number(m[2]);
+    out.push([start, start + Math.max(len, 1) - 1]);
+  }
+  return out;
+}
 export class GitHubError extends Error {
   constructor(message: string, readonly status?: number) {
     super(message);
@@ -176,10 +193,18 @@ export function createGitHubConnector(opts: GitHubConnectorOptions): WorkspaceCo
     return out;
   }
 
-  async function largestFile(number: number): Promise<string | undefined> {
+  /** One request per pull request gives both the largest file and the changed line ranges. */
+  async function pullRequestFiles(number: number): Promise<{ largest: string; changed: ChangedFile[] } | undefined> {
     const { json } = await get(`${api}/repos/${owner}/${repo}/pulls/${number}/files?per_page=100`);
     if (!Array.isArray(json) || json.length === 0) return undefined;
-    return (json as GhFile[]).reduce((a, b) => ((b.changes ?? 0) > (a.changes ?? 0) ? b : a)).filename;
+    const files = json as GhFile[];
+    const largest = files.reduce((a, b) => ((b.changes ?? 0) > (a.changes ?? 0) ? b : a)).filename;
+    // Added files have no base lines to overlap with, so they carry no ranges.
+    const changed = files.map((f): ChangedFile => ({
+      filename: f.filename,
+      ranges: f.status === 'added' ? [] : parsePatchRanges(f.patch),
+    }));
+    return { largest, changed };
   }
 
   return {
@@ -188,19 +213,20 @@ export function createGitHubConnector(opts: GitHubConnectorOptions): WorkspaceCo
 
     async fetchAll(): Promise<WorkItem[]> {
       const issues = [...(await listIssues('open')), ...(await listIssues('closed'))];
-      const files = new Map<number, string>();
+      const files = new Map<number, { largest: string; changed: ChangedFile[] }>();
       if (withFiles) {
         const prs = issues.filter((i) => i.pull_request && i.state === 'open').slice(0, maxFiles);
         // Sequential on purpose: stays well inside GitHub's secondary rate limits.
         for (const pr of prs) {
-          const f = await largestFile(pr.number);
+          const f = await pullRequestFiles(pr.number);
           if (f) files.set(pr.number, f);
         }
       }
       return issues.map((issue): WorkItem => {
         const labels = labelNames(issue);
         const login = (issue.assignees?.[0]?.login ?? issue.assignee?.login ?? issue.user?.login ?? 'unknown').toLowerCase();
-        const file = files.get(issue.number);
+        const found = files.get(issue.number);
+        const file = found?.largest;
         return {
           id: String(issue.number) as WorkItemId,
           title: issue.title,
@@ -213,6 +239,7 @@ export function createGitHubConnector(opts: GitHubConnectorOptions): WorkspaceCo
           lastModifiedAt: new Date(issue.updated_at),
           lastModifiedBy: login as TeammateId,
           resourceKey: file ?? `${repo}#${issue.number}`,
+          ...(found ? { changedFiles: found.changed } : {}),
         };
       });
     },

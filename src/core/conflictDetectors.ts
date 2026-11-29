@@ -18,6 +18,7 @@ import type {
   ConflictId,
   ConflictRegistry,
   AgentConfig,
+  LineRange,
 } from '../types.js';
 
 // ---------------------------------------------------------------------------
@@ -398,38 +399,75 @@ export function detectDependencyConflicts(
 }
 
 // ---------------------------------------------------------------------------
-// ConflictEngine — composition
+// 4. detectLineOverlaps — overlapping changes to the same lines
 // ---------------------------------------------------------------------------
 
-export interface ConflictEngine {
-  /**
-   * Pure: given a workspace snapshot and the current registry, return all
-   * newly detectable conflicts (not already present in the registry).
-   */
-  evaluate(
-    snapshot: ReadonlyMap<WorkItemId, WorkItem>,
-    existing: ConflictRegistry,
-  ): Conflict[];
+export interface LineOverlap {
+  filename: string;
+  a: LineRange;
+  b: LineRange;
+}
+
+function rangesIntersect(x: LineRange, y: LineRange): boolean {
+  return x[0] <= y[1] && y[0] <= x[1];
 }
 
 /**
- * Creates a ConflictEngine bound to the supplied escalationThresholdMs.
- * Pass `AgentConfig.escalationThresholdMs` from the ConfigStore.
+ * Pure: the first file and pair of line ranges where two work items change the
+ * same lines, or undefined. Needs `changedFiles` on both items.
  */
-export function createConflictEngine(
+export function findLineOverlap(a: WorkItem, b: WorkItem): LineOverlap | undefined {
+  for (const fa of a.changedFiles ?? []) {
+    const fb = (b.changedFiles ?? []).find((f) => f.filename === fa.filename);
+    if (!fb) continue;
+    for (const ra of fa.ranges) {
+      for (const rb of fb.ranges) {
+        if (rangesIntersect(ra, rb)) return { filename: fa.filename, a: ra, b: rb };
+      }
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Detects two open Work_Items, last changed by different teammates, that edit
+ * overlapping lines of the same file. This is a stronger signal than a shared
+ * file, so the severity is never below medium.
+ */
+export function detectLineOverlaps(
+  snapshot: ReadonlyMap<WorkItemId, WorkItem>,
+  existing: ConflictRegistry,
   escalationThresholdMs: number,
-): ConflictEngine {
-  return {
-    evaluate(
-      snapshot: ReadonlyMap<WorkItemId, WorkItem>,
-      existing: ConflictRegistry,
-    ): Conflict[] {
-      const now = new Date();
-      return [
-        ...detectConcurrentEdits(snapshot, existing, escalationThresholdMs, now),
-        ...detectDecisionConflicts(snapshot, existing, escalationThresholdMs, now),
-        ...detectDependencyConflicts(snapshot, existing, escalationThresholdMs, now),
-      ];
-    },
-  };
+  now: Date = new Date(),
+): Conflict[] {
+  const items = [...snapshot.values()].filter(
+    (i) => i.status !== 'closed' && (i.changedFiles?.some((f) => f.ranges.length > 0) ?? false),
+  );
+  const existingKeys = existingKeySet(existing);
+  const conflicts: Conflict[] = [];
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const a = items[i];
+      const b = items[j];
+      if (!a || !b) continue;
+      if (a.lastModifiedBy === b.lastModifiedBy) continue;
+      if (!findLineOverlap(a, b)) continue;
+      const affectedItems = [a, b];
+      const affectedWorkItems = affectedItems.map((x) => x.id);
+      if (existingKeys.has(registryKey('overlap', affectedWorkItems))) continue;
+      const affectedTeammates = uniqueTeammates(affectedItems);
+      const scored = scoreSeverity(affectedTeammates, affectedItems);
+      conflicts.push({
+        id: newConflictId(),
+        type: 'overlap',
+        severity: scored === 'low' ? 'medium' : scored,
+        status: 'open',
+        affectedWorkItems,
+        affectedTeammates,
+        detectedAt: now,
+        escalationDeadline: new Date(now.getTime() + escalationThresholdMs),
+      });
+    }
+  }
+  return conflicts;
 }

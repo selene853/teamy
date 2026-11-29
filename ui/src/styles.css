@@ -211,3 +211,8 @@ summary { cursor: pointer; }
 .field input.wide { width: 100%; max-width: 360px; }
 .source-tag { font-size: 12px; padding: 3px 10px; border-radius: 12px; background: #eceef2; color: var(--muted); }
 .source-tag.github { background: #e9f5ee; color: #1f7a4d; }
+.type-detail { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.type-detail h4 { font-size: 14px; }
+.type-detail dl { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; font-size: 13px; }
+.type-detail dt { color: var(--muted); font-weight: 600; }
+.type-detail dd { margin: 0; }

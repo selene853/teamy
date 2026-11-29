@@ -4,6 +4,7 @@
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { CONFIG_BOUNDS, type AgentConfig, type CoopId, type ResolutionId, type TeammateId } from '../src/types.js';
+import { conflictTypeDef, describeConflictTypes } from '../src/core/conflictTypes.js';
 import { answer, type AssistantContext } from './assistant.js';
 import { createGitHubConnector, parseRepo } from '../src/shell/githubConnector.js';
 import { createRuntime, TEAM_LEAD, type GitHubSource, type Runtime } from './runtime.js';
@@ -33,6 +34,12 @@ function snapshot(runtime: Runtime) {
   const lastRunAt = runtime.getLastRunAt();
   const report = runtime.getLastReport();
   const audit = runtime.audit.query({}).slice().reverse().slice(0, 300);
+  const teammates = runtime.getTeammates();
+  const items = runtime.getItems();
+  const ctx = {
+    name: (id: string) => teammates.find((t) => t.id === id)?.name ?? id,
+    item: (id: string) => items.find((w) => w.id === id),
+  };
   return {
     now: new Date(),
     agent: {
@@ -52,10 +59,14 @@ function snapshot(runtime: Runtime) {
     },
     teamLeadId: TEAM_LEAD,
     source: runtime.source,
-    teammates: runtime.getTeammates(),
-    workItems: runtime.getItems(),
+    teammates,
+    workItems: items,
+    conflictTypes: describeConflictTypes(),
     conflicts: conflicts.map((c) => ({
       ...c,
+      typeLabel: conflictTypeDef(c.type).label,
+      title: conflictTypeDef(c.type).headline(c, ctx),
+      finding: conflictTypeDef(c.type).finding(c, ctx),
       resolution: resolutions.filter((r) => r.conflictId === c.id).at(-1) ?? null,
     })),
     opportunities: [...runtime.cycle.getOpportunities().values()],

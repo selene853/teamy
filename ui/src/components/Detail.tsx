@@ -1,6 +1,6 @@
 import type { Actions } from '../actions';
 import { clock, cap, dateTime, inFuture, words } from '../format';
-import { conflictTitle, findingText, TYPE_LABEL, type Lookup } from '../model';
+import { conflictTitle, findingText, type Lookup } from '../model';
 import type { AppNotification, AppState, Conflict, Opportunity } from '../types';
 import { Badge } from './Common';
 
@@ -37,7 +37,7 @@ export function ConflictDetail(props: {
       <div className="meta-line">
         <Badge tag={c.severity} />
         <span>
-          {TYPE_LABEL[c.type]} · detected {dateTime(c.detectedAt)}
+          {c.typeLabel} · detected {dateTime(c.detectedAt)}
         </span>
         <span className={`status status-${c.status}`}>{cap(words(c.status))}</span>
       </div>

@@ -6,6 +6,7 @@ const NAV: { view: View; label: string }[] = [
   { view: 'overview', label: 'Overview' },
   { view: 'conflicts', label: 'Conflicts' },
   { view: 'cooperation', label: 'Cooperation' },
+  { view: 'conflict-types', label: 'Conflict types' },
   { view: 'reports', label: 'Reports' },
   { view: 'notifications', label: 'Notifications' },
   { view: 'audit', label: 'Audit log' },

@@ -32,7 +32,11 @@ export interface Resolution {
 
 export interface Conflict {
   id: string;
-  type: 'resource' | 'decision' | 'dependency';
+  type: string;
+  /** Computed by the server from the conflict type registry. */
+  typeLabel: string;
+  title: string;
+  finding: string;
   severity: Severity;
   status: 'open' | 'in_resolution' | 'resolved' | 'escalated';
   affectedWorkItems: string[];
@@ -86,7 +90,18 @@ export interface AgentConfig {
   ackTimeoutMs: number;
 }
 
+export interface ConflictTypeInfo {
+  id: string;
+  name: string;
+  label: string;
+  summary: string;
+  flags: string;
+  evidence: string;
+  action: string;
+}
+
 export interface AppState {
+  conflictTypes: ConflictTypeInfo[];
   now: string;
   source: { kind: 'demo' | 'github'; label: string };
   agent: {

@@ -34,14 +34,29 @@ How GitHub data maps to the agent:
 | dependencies | `depends on #12`, `blocked by #12`, `requires #12` in the body |
 | area | an `area:...` label, else the folders of the pull request's biggest changed file |
 | keywords | labels and significant title words |
+| changed lines | with a token, the line ranges of each open pull request's diff (line numbers only, never the code) |
 
 Limits to know about:
 
 - **Rate limit.** Without a token GitHub allows 60 requests an hour, so Teamy reads only the 100 most recent open and 100 recent closed items and skips per-pull-request file lookups. With a token it reads up to 500 of each and looks up files for 30 open pull requests, which is what lets it spot two pull requests editing the same file.
+- **Line overlap needs a token.** The "Line overlap" conflict type compares the lines two open pull requests edit. Without a token Teamy does not read pull request files, so it only sees shared files. GitHub leaves out the diff for very large or binary files, and those files fall back to the shared-file check.
 - **Last editor.** GitHub's issue list does not say who last edited an item, so the assignee is used. As a result, any dependency between two different people is flagged as a dependency conflict.
 - **Polling.** Changes are picked up on each inspection (every 5 minutes by default), not pushed.
 - **Token storage.** The token stays in the server's memory. It is not written to disk and is never sent back to the UI.
 
+## Conflict types
+Teamy flags four kinds of conflict. The **Conflict types** page in the dashboard lists them with the rule, the evidence and the proposed action.
+| Type | Flags |
+| --- | --- |
+| Resource | two people last changed work items that share a file |
+| Decision | work items in the same area target different versions of one dependency (`api-v2` vs `api-v3`, also `schema`, `runtime`, `db`) |
+| Dependency | an item depends on one that was closed, blocked or changed by someone else |
+| Line overlap | two open pull requests edit overlapping lines of the same file (needs a GitHub token) |
+Each type is one definition in `src/core/conflictTypes.ts`: its detector, the proposed action and the plain-language explanation. The engine, the resolution engine, the assistant and the dashboard all read from that registry. To add a type:
+1. Add its id to `ConflictType` in `src/types.ts`.
+2. Write a pure detector in `src/core/conflictDetectors.ts`.
+3. Add one definition to `src/core/conflictTypes.ts`. The compiler reports an error until you do.
+4. Add tests, then run `npm test` and `npm run typecheck`.
 ## Teamy Ghost (desktop pet)
 
 A small ghost that floats above your windows on macOS and reacts to the dashboard. Start Teamy first (`npm run dev`), then:

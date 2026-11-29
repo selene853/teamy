@@ -458,6 +458,14 @@ const CONFIG_BOUNDS: Record<keyof AgentConfig, [number, number]> = {
 
 ---
 
+### Property 16: Line overlap is detected exactly when edited line ranges intersect
+
+*For any* two open Work_Items last changed by different teammates, each with changed line ranges in the same file, `detectLineOverlaps` SHALL report a Conflict of type `overlap` if and only if some range of one intersects some range of the other, and the result SHALL not depend on which item is listed first. The severity of an `overlap` Conflict SHALL never be `low`.
+
+**Validates: Requirements 3.7**
+
+---
+
 ## Error Handling
 
 ### Workspace connectivity failure

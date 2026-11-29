@@ -1,6 +1,6 @@
 import type { AssistantAction } from './types';
 
-export type View = 'inbox' | 'overview' | 'conflicts' | 'cooperation' | 'reports' | 'notifications' | 'audit' | 'settings';
+export type View = 'inbox' | 'overview' | 'conflicts' | 'cooperation' | 'conflict-types' | 'reports' | 'notifications' | 'audit' | 'settings';
 
 export interface ChatMessage {
   from: 'agent' | 'user';
