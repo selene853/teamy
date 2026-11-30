@@ -65,6 +65,7 @@ The Teammate AI Agent is an intelligent system embedded within a team collaborat
 5. WHEN a Conflict is detected, THE Agent SHALL send a Notification to all Teammates involved within 5 minutes, including the Conflict type, severity, and affected Work_Items.
 6. THE Agent SHALL maintain a Conflict registry with the status ("open", "in_resolution", "resolved", "escalated") of every detected Conflict.
 7. WHEN two open Work_Items last changed by different Teammates edit overlapping lines of the same file, THE Agent SHALL detect a Conflict and classify it as a "line overlap conflict" with a severity of at least "medium". Line ranges are read only when the Workspace source provides them, and only line numbers are kept.
+8. WHERE the Team Lead has listed in-scope areas, WHEN an open Work_Item has a codebase area or changed file outside every listed area, THE Agent SHALL detect a Conflict and classify it as an "out-of-scope conflict". The check is by location only, and the Agent SHALL detect nothing when no areas are listed.
 
 ---
 

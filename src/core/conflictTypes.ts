@@ -14,7 +14,10 @@ import {
   detectDecisionConflicts,
   detectDependencyConflicts,
   detectLineOverlaps,
+  detectOutOfScope,
   findLineOverlap,
+  findOutOfScopePath,
+  parseScope,
 } from './conflictDetectors.js';
 
 /** What a definition may look up while it explains a conflict. */
@@ -169,11 +172,43 @@ const overlap: ConflictTypeDef = {
   },
 };
 
+/** The in-scope areas, read from the PROJECT_SCOPE environment variable at detection time. */
+function projectScope(): string[] {
+  return parseScope(process.env['PROJECT_SCOPE']);
+}
+const scope: ConflictTypeDef = {
+  id: 'scope',
+  name: 'Out of scope',
+  label: 'Out-of-scope conflict',
+  summary: 'Open work touches an area outside the project scope.',
+  flags:
+    'An open work item has a codebase area, or (with a GitHub token) a changed file, outside every area listed in the PROJECT_SCOPE environment variable (comma-separated paths such as src/payments,src/auth). Does nothing when PROJECT_SCOPE is not set. It checks location only, not whether the change fits the brief. Severity comes from the standard scoring and is never lowered.',
+  evidence: 'The work item, the teammate, the area or file outside scope, and the in-scope list it was checked against.',
+  action: 'Check the change against the project brief, then widen the scope or move the change.',
+  reason: 'a work item touches an area outside the project scope the Team Lead listed',
+  detect: (snapshot, existing, ms, now) => detectOutOfScope(snapshot, existing, ms, now, projectScope()),
+  proposeAction: (c) =>
+    `Resolve out-of-scope change: check the work in [${c.affectedWorkItems.join(', ')}] against the project brief, ` +
+    `then either widen the project scope or move the change.`,
+  headline(c, ctx) {
+    const a = c.affectedWorkItems[0] ? ctx.item(c.affectedWorkItems[0]) : undefined;
+    const path = a ? findOutOfScopePath(a, projectScope()) : undefined;
+    return path ? `Outside scope: ${path}` : 'Outside project scope';
+  },
+  finding(c, ctx) {
+    const a = c.affectedWorkItems[0] ? ctx.item(c.affectedWorkItems[0]) : undefined;
+    if (!a) return 'Teamy found work outside the project scope.';
+    const sc = projectScope();
+    const path = findOutOfScopePath(a, sc);
+    if (!path) return `#${a.id} is outside the project scope.`;
+    return `${ctx.name(a.lastModifiedBy)} (#${a.id}) is changing ${path}, which is outside the project scope (${sc.join(', ')}).`;
+  },
+};
 /** Typed as a Record so a type missing from the registry is a compile error. */
-export const CONFLICT_TYPES: Record<ConflictType, ConflictTypeDef> = { resource, decision, dependency, overlap };
+export const CONFLICT_TYPES: Record<ConflictType, ConflictTypeDef> = { resource, decision, dependency, overlap, scope };
 
 /** Registration order is also detection order. */
-export const CONFLICT_TYPE_LIST: ConflictTypeDef[] = [resource, decision, dependency, overlap];
+export const CONFLICT_TYPE_LIST: ConflictTypeDef[] = [resource, decision, dependency, overlap, scope];
 
 export function conflictTypeDef(id: ConflictType): ConflictTypeDef {
   return CONFLICT_TYPES[id];

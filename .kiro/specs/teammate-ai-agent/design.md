@@ -466,6 +466,14 @@ const CONFIG_BOUNDS: Record<keyof AgentConfig, [number, number]> = {
 
 ---
 
+### Property 17: Out-of-scope work is detected exactly when its location is outside every listed area
+
+*For any* non-empty list of in-scope paths and any open Work_Item, `detectOutOfScope` SHALL report a Conflict of type `scope` if and only if the item's codebase area or some changed file is neither equal to nor under any listed path. It SHALL report nothing for closed items, for an empty list, or for a Conflict already in the registry, and the result SHALL not depend on item order.
+
+**Validates: Requirements 3.8**
+
+---
+
 ## Error Handling
 
 ### Workspace connectivity failure

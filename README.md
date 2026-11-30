@@ -55,13 +55,14 @@ Notes:
 - **State is in memory.** A restart or redeploy resets the demo data, and **Simulate teammate activity** changes are shared by everyone using the link.
 - **Locally:** `npm run build:ui && npm run server`, then open http://localhost:8787.
 ## Conflict types
-Teamy flags four kinds of conflict. The **Conflict types** page in the dashboard lists them with the rule, the evidence and the proposed action.
+Teamy flags five kinds of conflict. The **Conflict types** page in the dashboard lists them with the rule, the evidence and the proposed action.
 | Type | Flags |
 | --- | --- |
 | Resource | two people last changed work items that share a file |
 | Decision | work items in the same area target different versions of one dependency (`api-v2` vs `api-v3`, also `schema`, `runtime`, `db`) |
 | Dependency | an item depends on one that was closed, blocked or changed by someone else |
 | Line overlap | two open pull requests edit overlapping lines of the same file (needs a GitHub token) |
+| Out of scope | an open work item's area (or, with a token, a changed file) is outside every path in the `PROJECT_SCOPE` environment variable, for example `PROJECT_SCOPE=src/payments,src/auth`. Does nothing when unset. Checks location only |
 Each type is one definition in `src/core/conflictTypes.ts`: its detector, the proposed action and the plain-language explanation. The engine, the resolution engine, the assistant and the dashboard all read from that registry. To add a type:
 1. Add its id to `ConflictType` in `src/types.ts`.
 2. Write a pure detector in `src/core/conflictDetectors.ts`.

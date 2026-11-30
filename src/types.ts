@@ -45,7 +45,7 @@ export interface WorkItem {
 }
 
 /** Every conflict type the agent can detect. Add the id here and register a definition in core/conflictTypes.ts. */
-export type ConflictType = 'resource' | 'decision' | 'dependency' | 'overlap';
+export type ConflictType = 'resource' | 'decision' | 'dependency' | 'overlap' | 'scope';
 export interface Conflict {
   id: ConflictId;
   type: ConflictType;

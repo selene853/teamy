@@ -471,3 +471,63 @@ export function detectLineOverlaps(
   }
   return conflicts;
 }
+
+// ---------------------------------------------------------------------------
+// 5. detectOutOfScope — open work outside the project's in-scope areas
+// ---------------------------------------------------------------------------
+function normalizePath(p: string): string {
+  return p.trim().replace(/^\.\//, '').replace(/\/+$/, '');
+}
+/** Pure: turns "src/payments, src/auth" into ['src/payments', 'src/auth']. Empty when unset. */
+export function parseScope(raw: string | undefined): string[] {
+  return (raw ?? '')
+    .split(',')
+    .map(normalizePath)
+    .filter((s) => s !== '' && s !== '.');
+}
+function inScope(path: string, scope: string[]): boolean {
+  const p = normalizePath(path);
+  return scope.some((s) => p === s || p.startsWith(`${s}/`));
+}
+/**
+ * Pure: the first path of a work item that lies outside every in-scope area,
+ * or undefined. Checks the codebase area, then each changed file.
+ */
+export function findOutOfScopePath(item: WorkItem, scope: string[]): string | undefined {
+  if (scope.length === 0) return undefined;
+  if (item.codebaseArea.trim() !== '' && !inScope(item.codebaseArea, scope)) return item.codebaseArea;
+  return (item.changedFiles ?? []).find((f) => !inScope(f.filename, scope))?.filename;
+}
+/**
+ * Detects an open Work_Item whose area or changed files lie outside the
+ * in-scope areas the Team Lead listed. Does nothing when no scope is set.
+ * It checks location only. Severity is never lowered.
+ */
+export function detectOutOfScope(
+  snapshot: ReadonlyMap<WorkItemId, WorkItem>,
+  existing: ConflictRegistry,
+  escalationThresholdMs: number,
+  now: Date = new Date(),
+  scope: string[] = [],
+): Conflict[] {
+  if (scope.length === 0) return [];
+  const existingKeys = existingKeySet(existing);
+  const conflicts: Conflict[] = [];
+  for (const item of snapshot.values()) {
+    if (item.status === 'closed') continue;
+    if (!findOutOfScopePath(item, scope)) continue;
+    if (existingKeys.has(registryKey('scope', [item.id]))) continue;
+    const affectedTeammates = uniqueTeammates([item]);
+    conflicts.push({
+      id: newConflictId(),
+      type: 'scope',
+      severity: scoreSeverity(affectedTeammates, [item]),
+      status: 'open',
+      affectedWorkItems: [item.id],
+      affectedTeammates,
+      detectedAt: now,
+      escalationDeadline: new Date(now.getTime() + escalationThresholdMs),
+    });
+  }
+  return conflicts;
+}
