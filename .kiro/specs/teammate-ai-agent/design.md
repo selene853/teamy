@@ -474,6 +474,14 @@ const CONFIG_BOUNDS: Record<keyof AgentConfig, [number, number]> = {
 
 ---
 
+### Property 18: A design clash is detected exactly when two links point at the same Figma design
+
+*For any* two open Work_Items last changed by different teammates, `detectDesignClashes` SHALL report a Conflict of type `design` if and only if some Figma link of one has the same file as some link of the other and the two links do not name different frames. The result SHALL not depend on which item is listed first, and nothing SHALL be reported for closed items, items without links, or a Conflict already in the registry.
+
+**Validates: Requirements 3.9**
+
+---
+
 ## Error Handling
 
 ### Workspace connectivity failure

@@ -34,6 +34,7 @@ The Teammate AI Agent is an intelligent system embedded within a team collaborat
 4. THE Agent SHALL complete each Inspection_Cycle within 5 minutes for a Workspace containing up to 1,000 active Work_Items.
 5. WHEN a Teammate has not updated any assigned Work_Item for a configurable inactivity threshold (default 24 hours), THE Agent SHALL send a Notification to that Teammate summarising the stale Work_Items.
 6. IF the Agent cannot access the Workspace data source, THEN THE Agent SHALL log the failure to the Audit_Log and retry the connection at exponentially increasing intervals up to a maximum of 30 minutes.
+7. THE Agent SHALL read Work_Items from demo data, or from any combination of a GitHub repository, a Figma team or project, and a GitLab project connected at the same time. Every source is read-only, keeps its credentials in memory only, and maps its data onto the same Work_Item fields so every Conflict type works unchanged. WHEN two or more sources are connected, Work_Item ids and resources SHALL be namespaced by source so they never collide, and IF one source fails, THEN THE Agent SHALL keep that source's last synced Work_Items, show its error, and keep reading the other sources.
 
 ---
 
@@ -66,6 +67,7 @@ The Teammate AI Agent is an intelligent system embedded within a team collaborat
 6. THE Agent SHALL maintain a Conflict registry with the status ("open", "in_resolution", "resolved", "escalated") of every detected Conflict.
 7. WHEN two open Work_Items last changed by different Teammates edit overlapping lines of the same file, THE Agent SHALL detect a Conflict and classify it as a "line overlap conflict" with a severity of at least "medium". Line ranges are read only when the Workspace source provides them, and only line numbers are kept.
 8. WHERE the Team Lead has listed in-scope areas, WHEN an open Work_Item has a codebase area or changed file outside every listed area, THE Agent SHALL detect a Conflict and classify it as an "out-of-scope conflict". The check is by location only, and the Agent SHALL detect nothing when no areas are listed.
+9. WHEN two open Work_Items last changed by different Teammates point at the same Figma frame, or one points at the whole file, THE Agent SHALL detect a Conflict and classify it as a "design clash conflict". Frames come from the Figma source (open comments) or from Figma links in GitHub descriptions. Only file and frame ids are read, and links to different frames of one file are not a Conflict.
 
 ---
 

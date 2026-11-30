@@ -48,5 +48,8 @@ export const api = {
   simulate: () => request<{ message: string; state: AppState }>('POST', '/api/demo/simulate'),
   reset: () => request<AppState>('POST', '/api/demo/reset'),
   connectGithub: (repo: string, token: string) => request<AppState>('POST', '/api/source/github', { repo, token }),
+  connectFigma: (source: string, token: string) => request<AppState>('POST', '/api/source/figma', { source, token }),
+  connectGitlab: (project: string, token: string) => request<AppState>('POST', '/api/source/gitlab', { project, token }),
+  disconnectSource: (kind: 'github' | 'figma' | 'gitlab') => request<AppState>('DELETE', `/api/source/${kind}`),
   useDemo: () => request<AppState>('POST', '/api/source/demo'),
 };

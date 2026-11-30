@@ -10,7 +10,9 @@ import { CONFIG_BOUNDS, type AgentConfig, type CoopId, type ResolutionId, type T
 import { conflictTypeDef, describeConflictTypes } from '../src/core/conflictTypes.js';
 import { answer, type AssistantContext } from './assistant.js';
 import { createGitHubConnector, parseRepo } from '../src/shell/githubConnector.js';
-import { createRuntime, TEAM_LEAD, type GitHubSource, type Runtime } from './runtime.js';
+import { createFigmaConnector, parseFigmaScope } from '../src/shell/figmaConnector.js';
+import { createGitLabConnector, GITLAB_DEFAULT_URL, parseGitLabSource } from '../src/shell/gitlabConnector.js';
+import { createRuntime, TEAM_LEAD, type FigmaSource, type GitHubSource, type GitLabSource, type SourceOptions, type PlatformKind, type Runtime } from './runtime.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
 /** Built UI (`npm run build:ui`). When present, this server also serves the dashboard. */
@@ -50,14 +52,29 @@ function serveStatic(pathname: string, res: ServerResponse): boolean {
 }
 
 /** Where the agent reads work items from. Survives "reset demo data". */
-let sourceOpts: { github?: GitHubSource } = {};
+let sourceOpts: SourceOptions = {};
+/** The GitLab instance. Set by the operator only; the UI cannot point the server at another host. */
+const gitlabBase = (process.env.GITLAB_URL ?? GITLAB_DEFAULT_URL).replace(/\/$/, '');
+const gitlabBaseOpt = gitlabBase === GITLAB_DEFAULT_URL ? {} : { baseUrl: gitlabBase };
+const envGitLab = parseGitLabSource(process.env.GITLAB_SOURCE ?? '', gitlabBase);
 const envRepo = parseRepo(process.env.GITHUB_REPO ?? '');
+const envFigma = parseFigmaScope(process.env.FIGMA_SOURCE ?? '');
+// Every source that is configured at startup is connected; they run side by side.
 if (envRepo) {
-  sourceOpts = { github: { ...envRepo, ...(process.env.GITHUB_TOKEN ? { token: process.env.GITHUB_TOKEN } : {}) } };
+  sourceOpts.github = { ...envRepo, ...(process.env.GITHUB_TOKEN ? { token: process.env.GITHUB_TOKEN } : {}) };
 } else if (process.env.GITHUB_REPO) {
-  console.warn('GITHUB_REPO must look like "owner/name". Starting with demo data.');
+  console.warn('GITHUB_REPO must look like "owner/name". GitHub is not connected.');
 }
-
+if (envFigma && process.env.FIGMA_TOKEN) {
+  sourceOpts.figma = { scope: envFigma, token: process.env.FIGMA_TOKEN };
+} else if (process.env.FIGMA_SOURCE) {
+  console.warn('FIGMA_SOURCE must look like "team/123" or "project/456", and FIGMA_TOKEN must be set. Figma is not connected.');
+}
+if (envGitLab) {
+  sourceOpts.gitlab = { ...envGitLab, ...gitlabBaseOpt, ...(process.env.GITLAB_TOKEN ? { token: process.env.GITLAB_TOKEN } : {}) };
+} else if (process.env.GITLAB_SOURCE) {
+  console.warn(`GITLAB_SOURCE must look like "group/project" or a ${gitlabBase} project link. GitLab is not connected.`);
+}
 let rt: Runtime = createRuntime(sourceOpts);
 
 async function startAgent(): Promise<void> {
@@ -97,6 +114,7 @@ function snapshot(runtime: Runtime) {
     },
     teamLeadId: TEAM_LEAD,
     source: runtime.source,
+    sources: runtime.getSources(),
     teammates,
     workItems: items,
     conflictTypes: describeConflictTypes(),
@@ -234,12 +252,64 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       return send(res, 400, { error: err instanceof Error ? err.message : 'Could not connect to GitHub.' });
     }
     rt.cycle.disable();
-    sourceOpts = { github: { ...parsed, ...(token ? { token } : {}) } };
+    sourceOpts = { ...sourceOpts, github: { ...parsed, ...(token ? { token } : {}) } };
     rt = createRuntime(sourceOpts);
     await startAgent();
     return send(res, 200, snapshot(rt));
   }
 
+  if (method === 'POST' && path === '/api/source/figma') {
+    const body = await readJson(req);
+    const scope = parseFigmaScope(str(body.source));
+    if (!scope) return send(res, 400, { error: 'Enter a Figma team or project, for example team/123 or a figma.com/files/project/456 link.' });
+    const token = str(body.token).trim();
+    if (!token) return send(res, 400, { error: 'Figma needs a personal access token.' });
+    // Prove the connection works before replacing the running agent.
+    try {
+      await createFigmaConnector({ scope, token, maxFiles: 1, includeComments: false }).fetchAll();
+    } catch (err) {
+      return send(res, 400, { error: err instanceof Error ? err.message : 'Could not connect to Figma.' });
+    }
+    rt.cycle.disable();
+    sourceOpts = { ...sourceOpts, figma: { scope, token } };
+    rt = createRuntime(sourceOpts);
+    await startAgent();
+    return send(res, 200, snapshot(rt));
+  }
+  if (method === 'POST' && path === '/api/source/gitlab') {
+    const body = await readJson(req);
+    const parsed = parseGitLabSource(str(body.project), gitlabBase);
+    if (!parsed) return send(res, 400, { error: `Enter the project as group/name, for example gitlab-org/gitlab, or a ${gitlabBase} project link.` });
+    const token = str(body.token).trim();
+    // Prove the connection works before replacing the running agent.
+    try {
+      await createGitLabConnector({
+        ...parsed,
+        ...(token ? { token } : {}),
+        ...(gitlabBaseOpt.baseUrl ? { apiUrl: gitlabBaseOpt.baseUrl } : {}),
+        maxPages: 1,
+        includeMergeRequestFiles: false,
+      }).fetchAll();
+    } catch (err) {
+      return send(res, 400, { error: err instanceof Error ? err.message : 'Could not connect to GitLab.' });
+    }
+    rt.cycle.disable();
+    sourceOpts = { ...sourceOpts, gitlab: { ...parsed, ...gitlabBaseOpt, ...(token ? { token } : {}) } };
+    rt = createRuntime(sourceOpts);
+    await startAgent();
+    return send(res, 200, snapshot(rt));
+  }
+  const disconnect = /^\/api\/source\/(github|figma|gitlab)$/.exec(path);
+  if (method === 'DELETE' && disconnect) {
+    // Disconnect one platform and keep the others. With none left, the demo data is used.
+    const kind = disconnect[1] as PlatformKind;
+    rt.cycle.disable();
+    const { [kind]: _removed, ...rest } = sourceOpts;
+    sourceOpts = rest;
+    rt = createRuntime(sourceOpts);
+    await startAgent();
+    return send(res, 200, snapshot(rt));
+  }
   if (method === 'POST' && path === '/api/source/demo') {
     rt.cycle.disable();
     sourceOpts = {};

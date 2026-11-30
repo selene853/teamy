@@ -21,6 +21,8 @@ interface Props {
 export function ConflictTypes({ state, onView }: Props) {
   const [open, setOpen] = useState<ConflictType | null>(null);
   const types = state.conflictTypes;
+  const builtIn = types.filter((t) => t.origin === 'built-in');
+  const custom = types.filter((t) => t.origin === 'custom');
   const now = new Date(state.now).getTime();
   const count = (t: ConflictType, onlyThisWeek = false) =>
     state.conflicts.filter((c) => c.type === t && (!onlyThisWeek || now - new Date(c.detectedAt).getTime() < WEEK)).length;
@@ -35,8 +37,8 @@ export function ConflictTypes({ state, onView }: Props) {
         always approves the fix.
       </p>
       <div className="stats">
-        <StatCard label="Built-in types" value={types.length} tone="plain" />
-        <StatCard label="Custom types" value={0} tone="plain" />
+        <StatCard label="Built-in types" value={builtIn.length} tone="plain" />
+        <StatCard label="Custom types" value={custom.length} tone="plain" />
         <StatCard label="Open conflicts" value={types.reduce((n, t) => n + openCount(t.id), 0)} tone="red" />
         <StatCard label="Flagged this week" value={flagsThisWeek} tone="blue" />
       </div>
@@ -53,7 +55,7 @@ export function ConflictTypes({ state, onView }: Props) {
             </tr>
           </thead>
           <tbody>
-            {types.map((t) => (
+            {builtIn.map((t) => (
               <tr key={t.id}>
                 <td>
                   <button className="link" aria-expanded={open === t.id} onClick={() => setOpen(open === t.id ? null : t.id)}>
@@ -70,7 +72,7 @@ export function ConflictTypes({ state, onView }: Props) {
             ))}
           </tbody>
         </table>
-        {types.filter((t) => t.id === open).map((t) => (
+        {builtIn.filter((t) => t.id === open).map((t) => (
           <div key={t.id} className="type-detail">
             <h4>{t.name}</h4>
             <dl>
@@ -89,7 +91,7 @@ export function ConflictTypes({ state, onView }: Props) {
       </Card>
 
       <Card title="Severity rules">
-        <p className="muted">All built-in types use the same scoring. Severity decides who must approve.</p>
+        <p className="muted">All types use the same scoring. Severity decides who must approve.</p>
         <table className="table">
           <thead>
             <tr>
@@ -120,8 +122,56 @@ export function ConflictTypes({ state, onView }: Props) {
       </Card>
 
       <Card title="Custom">
-        <Empty>No custom conflict types yet. Custom types are not available in this version.</Empty>
+        {custom.length === 0 ? (
+          <Empty>No custom conflict types yet. Add one in Kiro with /new-conflict-type.</Empty>
+        ) : (
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>What it flags</th>
+              <th>Open</th>
+              <th>Total</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {custom.map((t) => (
+              <tr key={t.id}>
+                <td>
+                  <button className="link" aria-expanded={open === t.id} onClick={() => setOpen(open === t.id ? null : t.id)}>
+                    {t.name}
+                  </button>
+                </td>
+                <td className="wrap">{t.summary}</td>
+                <td>{openCount(t.id)}</td>
+                <td>{count(t.id)}</td>
+                <td>
+                  <span className="badge badge-info">ALWAYS ON</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        )}
+        {custom.filter((t) => t.id === open).map((t) => (
+          <div key={t.id} className="type-detail">
+            <h4>{t.name}</h4>
+            <dl>
+              <dt>When it flags</dt>
+              <dd>{t.flags}</dd>
+              <dt>Evidence shown</dt>
+              <dd>{t.evidence}</dd>
+              <dt>Proposed action</dt>
+              <dd>{t.action}</dd>
+            </dl>
+            <button className="ghost soft" onClick={() => onView('conflicts')}>
+              Open Conflicts
+            </button>
+          </div>
+        ))}
       </Card>
+
     </div>
   );
 }

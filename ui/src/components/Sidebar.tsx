@@ -58,7 +58,7 @@ export function Sidebar({ state, view, onView, onSimulate, onReset, busy, collap
           Simulate teammate activity
         </button>
         <button className="ghost" disabled={busy} onClick={onReset}>
-          {state.source.kind === 'demo' ? 'Reset demo data' : 'Re-sync from GitHub'}
+          {state.source.kind === 'demo' ? 'Reset demo data' : state.source.kind === 'figma' ? 'Re-sync from Figma' : state.source.kind === 'gitlab' ? 'Re-sync from GitLab' : state.source.kind === 'multi' ? 'Re-sync all sources' : 'Re-sync from GitHub'}
         </button>
       </div>
       <div className="me">

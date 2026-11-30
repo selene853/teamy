@@ -251,7 +251,7 @@ summary { cursor: pointer; }
 
 .field input.wide { width: 100%; max-width: 360px; }
 .source-tag { font-size: 12px; padding: 3px 10px; border-radius: 12px; background: var(--raised); color: var(--muted); }
-.source-tag.github { background: var(--green-soft); color: var(--green); }
+.source-tag.github, .source-tag.figma, .source-tag.gitlab, .source-tag.multi { background: var(--green-soft); color: var(--green); }
 .type-detail { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .type-detail h4 { font-size: 14px; }
 .type-detail dl { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; font-size: 13px; }

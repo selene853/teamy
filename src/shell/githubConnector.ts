@@ -11,11 +11,13 @@
  *   area          an "area:..." label, else the top two folders of the PR's
  *                 largest changed file, else the repository name
  *   resourceKey   the PR's most-changed file, else "<repo>#<number>"
+ *   figmaRefs     Figma file and frame links found in the body
  *
  * The issues API does not say who last edited an item, so lastModifiedBy is
  * the assignee. There are no webhooks here: changes arrive through polling.
  */
 import type { ChangedFile, LineRange, TeammateId, WorkItem, WorkItemId } from '../types.js';
+import { parseFigmaRefs } from './figmaConnector.js';
 import type { WorkspaceConnector } from './workspaceSync.js';
 
 export interface GitHubConnectorOptions {
@@ -227,6 +229,7 @@ export function createGitHubConnector(opts: GitHubConnectorOptions): WorkspaceCo
         const login = (issue.assignees?.[0]?.login ?? issue.assignee?.login ?? issue.user?.login ?? 'unknown').toLowerCase();
         const found = files.get(issue.number);
         const file = found?.largest;
+        const figmaRefs = parseFigmaRefs(issue.body);
         return {
           id: String(issue.number) as WorkItemId,
           title: issue.title,
@@ -240,6 +243,7 @@ export function createGitHubConnector(opts: GitHubConnectorOptions): WorkspaceCo
           lastModifiedBy: login as TeammateId,
           resourceKey: file ?? `${repo}#${issue.number}`,
           ...(found ? { changedFiles: found.changed } : {}),
+          ...(figmaRefs.length > 0 ? { figmaRefs } : {}),
         };
       });
     },

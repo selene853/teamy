@@ -9,6 +9,9 @@ import { createResolutionEngine, DEFAULT_TEAM_LEAD_ID } from '../src/core/resolu
 import { createWorkItemIndex } from '../src/core/workItemIndex.js';
 import { createAuditWriter } from '../src/shell/auditWriter.js';
 import { createNotifDispatch } from '../src/shell/notifDispatch.js';
+import { createFigmaConnector, type FigmaScope } from '../src/shell/figmaConnector.js';
+import { createGitLabConnector } from '../src/shell/gitlabConnector.js';
+import { createMultiConnector, type NamedSource, type SourceStatus } from '../src/shell/multiSource.js';
 import { createGitHubConnector } from '../src/shell/githubConnector.js';
 import { createWorkspaceSync, type WorkspaceConnector } from '../src/shell/workspaceSync.js';
 import { createInspectionCycle, type CycleReport } from '../src/agent/inspectionCycle.js';
@@ -70,6 +73,8 @@ function seed(now: number): WorkItem[] {
     item({ id: '98', title: 'Ledger schema', description: 'Ledger tables.', status: 'in_progress', assignee: 'ben', hoursAgo: 8, keywords: ['ledger'], codebaseArea: 'src/ledger/schema', resourceKey: 'src/ledger/schema.sql' }, now),
     item({ id: '501', title: 'Ledger export', description: 'CSV export of ledger entries.', status: 'open', assignee: 'ana', hoursAgo: 7, deps: ['98'], keywords: ['ledger', 'export', 'cache'], codebaseArea: 'src/ledger/export', resourceKey: 'src/ledger/export.ts' }, now),
     item({ id: '502', title: 'Ledger reconciliation', description: 'Nightly reconciliation job.', status: 'open', assignee: 'dev', hoursAgo: 9, deps: ['98'], keywords: ['ledger', 'reconcile', 'cache'], codebaseArea: 'src/ledger/recon', resourceKey: 'src/ledger/recon.ts' }, now),
+    item({ id: '701', title: 'Redesign the order summary screen', description: 'New layout. Figma: https://www.figma.com/design/Ab12Cd34Ef56Gh/Checkout?node-id=12-34', status: 'open', assignee: 'priya', hoursAgo: 4, keywords: ['summary-screen'], codebaseArea: 'design/checkout', resourceKey: 'design/order-summary', figmaRefs: [{ fileKey: 'Ab12Cd34Ef56Gh', nodeId: '12:34', fileName: 'Checkout' }] }, now),
+    item({ id: '702', title: 'Add promo code field to the order summary', description: 'Needs a field on the same frame. Figma: https://www.figma.com/design/Ab12Cd34Ef56Gh/Checkout?node-id=12-34', status: 'open', assignee: 'chloe', hoursAgo: 3, keywords: ['promo-field'], codebaseArea: 'design/promo', resourceKey: 'design/promo-field', figmaRefs: [{ fileKey: 'Ab12Cd34Ef56Gh', nodeId: '12:34', fileName: 'Checkout' }] }, now),
     item({ id: '601', title: 'Docs cleanup', description: 'Tidy the contributor docs.', status: 'open', assignee: 'priya', hoursAgo: 72, keywords: ['docs'], codebaseArea: 'docs', resourceKey: 'docs/contributing.md' }, now),
   ];
 }
@@ -81,35 +86,101 @@ export interface GitHubSource {
   token?: string;
 }
 
+export interface FigmaSource {
+  scope: FigmaScope;
+  /** Required by Figma. Held in memory only. Never logged, never sent to the UI. */
+  token: string;
+}
+export interface GitLabSource {
+  /** Project path, for example "group/sub/project". */
+  path: string;
+  /** Held in memory only. Never logged, never sent to the UI. */
+  token?: string;
+  /** Self-hosted instance, for example https://gitlab.example.com. Default gitlab.com. */
+  baseUrl?: string;
+}
+export type PlatformKind = 'github' | 'figma' | 'gitlab';
 export interface SourceInfo {
-  kind: 'demo' | 'github';
+  /** 'multi' when two or more platforms are connected. */
+  kind: 'demo' | PlatformKind | 'multi';
   label: string;
 }
-
-export function createRuntime(opts: { github?: GitHubSource } = {}) {
-  const github = opts.github;
-  const source: SourceInfo = github
-    ? { kind: 'github', label: `${github.owner}/${github.repo}` }
-    : { kind: 'demo', label: 'Demo data' };
+/** One connected platform, as shown in the UI. Never includes a token. */
+export interface ConnectedSource {
+  kind: PlatformKind;
+  /** Tag used in item ids when several sources run at once. */
+  tag: string;
+  label: string;
+  ok: boolean;
+  error?: string;
+  lastSyncAt?: Date;
+}
+export interface SourceOptions {
+  github?: GitHubSource;
+  figma?: FigmaSource;
+  gitlab?: GitLabSource;
+}
+export const PLATFORM_NAMES: Record<PlatformKind, string> = { github: 'GitHub', figma: 'Figma', gitlab: 'GitLab' };
+const PLATFORM_TAGS: Record<PlatformKind, string> = { github: 'gh', figma: 'fg', gitlab: 'gl' };
+/** Every configured source runs at the same time. With none, the demo seed is used. */
+export function createRuntime(opts: SourceOptions = {}) {
+  const { github, figma, gitlab } = opts;
+  const platforms: (NamedSource & { kind: PlatformKind; label: string })[] = [];
+  if (github) {
+    platforms.push({
+      kind: 'github', tag: PLATFORM_TAGS.github, name: PLATFORM_NAMES.github, label: `${github.owner}/${github.repo}`,
+      connector: createGitHubConnector({ owner: github.owner, repo: github.repo, ...(github.token ? { token: github.token } : {}) }),
+    });
+  }
+  if (figma) {
+    platforms.push({
+      kind: 'figma', tag: PLATFORM_TAGS.figma, name: PLATFORM_NAMES.figma, label: `${figma.scope.kind} ${figma.scope.id}`,
+      connector: createFigmaConnector({ scope: figma.scope, token: figma.token }),
+    });
+  }
+  if (gitlab) {
+    platforms.push({
+      kind: 'gitlab', tag: PLATFORM_TAGS.gitlab, name: PLATFORM_NAMES.gitlab, label: gitlab.path,
+      connector: createGitLabConnector({
+        path: gitlab.path,
+        ...(gitlab.token ? { token: gitlab.token } : {}),
+        ...(gitlab.baseUrl ? { apiUrl: gitlab.baseUrl } : {}),
+      }),
+    });
+  }
+  /** True when work items come from real platforms rather than the demo seed. */
+  const live = platforms.length > 0;
+  const source: SourceInfo =
+    platforms.length === 0
+      ? { kind: 'demo', label: 'Demo data' }
+      : platforms.length === 1
+        ? { kind: platforms[0]!.kind, label: platforms[0]!.label }
+        : { kind: 'multi', label: platforms.map((p) => `${p.name} ${p.label}`).join(' + ') };
   const clockStart = Date.now();
-  let items: WorkItem[] = github ? [] : seed(clockStart);
-
-  const connector: WorkspaceConnector = github
-    ? (() => {
-        const inner = createGitHubConnector({
-          owner: github.owner,
-          repo: github.repo,
-          ...(github.token ? { token: github.token } : {}),
-        });
-        return {
-          subscribe: inner.subscribe,
-          fetchAll: async () => {
-            const fetched = await inner.fetchAll();
-            items = fetched;
-            return fetched;
-          },
-        };
-      })()
+  let items: WorkItem[] = live ? [] : seed(clockStart);
+  const multi = live ? createMultiConnector(platforms) : undefined;
+  const getSources = (): ConnectedSource[] => {
+    const st = new Map<string, SourceStatus>((multi?.status() ?? []).map((s) => [s.tag, s]));
+    return platforms.map((p) => {
+      const s = st.get(p.tag);
+      return {
+        kind: p.kind,
+        tag: p.tag,
+        label: p.label,
+        ok: s?.ok ?? true,
+        ...(s?.error ? { error: s.error } : {}),
+        ...(s?.lastSyncAt ? { lastSyncAt: s.lastSyncAt } : {}),
+      };
+    });
+  };
+  const connector: WorkspaceConnector = multi
+    ? {
+        subscribe: multi.subscribe,
+        fetchAll: async () => {
+          items = await multi.fetchAll();
+          return items;
+        },
+      }
     : {
         subscribe: () => () => undefined,
         fetchAll: async () => items.map((i) => ({ ...i })),
@@ -119,9 +190,9 @@ export function createRuntime(opts: { github?: GitHubSource } = {}) {
   const audit = createAuditWriter();
   const configStore = createConfigStore();
   const inbox: Notification[] = [];
-  /** Demo: fixed roster. GitHub: everyone who owns an item, plus the Team Lead. */
+  /** Demo: fixed roster. GitHub or Figma: everyone who owns an item, plus the Team Lead. */
   const getTeammates = (): Teammate[] => {
-    if (!github) return TEAMMATES;
+    if (!live) return TEAMMATES;
     const ids = [...new Set(items.map((i) => i.assigneeId))].sort();
     return [
       TEAMMATES[0]!,
@@ -130,7 +201,7 @@ export function createRuntime(opts: { github?: GitHubSource } = {}) {
   };
   const findTeammate = (id: TeammateId): Teammate | undefined =>
     getTeammates().find((t) => t.id === id) ??
-    (github ? { id, name: id, preferredChannel: 'in_app', role: 'teammate' } : undefined);
+    (live ? { id, name: id, preferredChannel: 'in_app', role: 'teammate' } : undefined);
 
   const dispatch = createNotifDispatch(
     {
@@ -174,7 +245,7 @@ export function createRuntime(opts: { github?: GitHubSource } = {}) {
 
   /** Demo helper: a teammate starts editing a file someone else is already changing. */
   function simulateActivity(): string {
-    if (github) return 'Simulation is only available with demo data. Disconnect from GitHub to use it.';
+    if (live) return 'Simulation is only available with demo data. Disconnect to use it.';
     const stamp = new Date();
     if (!items.some((i) => i.id === wid('407'))) {
       items = [
@@ -221,6 +292,7 @@ export function createRuntime(opts: { github?: GitHubSource } = {}) {
     configStore,
     inbox,
     source,
+    getSources,
     getTeammates,
     getItems: () => items,
     run,

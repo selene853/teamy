@@ -16,6 +16,7 @@ A conflict type is one definition in `src/core/conflictTypes.ts`. The engine, th
 
 ## Rules for the definition
 Every field of `ConflictTypeDef` is shown to people, so write for the Team Lead:
+- `origin`: `'custom'` for every type added with this steering doc. Only the four types that ship with Teamy are `'built-in'`. The dashboard lists custom types in its Custom section.
 - `summary`: one sentence, what Teamy found.
 - `flags`: the exact condition, including any token or data requirement.
 - `evidence`: what the warning shows.

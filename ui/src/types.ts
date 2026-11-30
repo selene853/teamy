@@ -92,6 +92,7 @@ export interface AgentConfig {
 
 export interface ConflictTypeInfo {
   id: string;
+  origin: 'built-in' | 'custom';
   name: string;
   label: string;
   summary: string;
@@ -100,10 +101,20 @@ export interface ConflictTypeInfo {
   action: string;
 }
 
+export interface ConnectedSource {
+  kind: 'github' | 'figma' | 'gitlab';
+  tag: string;
+  label: string;
+  ok: boolean;
+  error?: string;
+  lastSyncAt?: string;
+}
 export interface AppState {
   conflictTypes: ConflictTypeInfo[];
   now: string;
-  source: { kind: 'demo' | 'github'; label: string };
+  source: { kind: 'demo' | 'github' | 'figma' | 'gitlab' | 'multi'; label: string };
+  /** Every connected platform. Empty on demo data. */
+  sources: ConnectedSource[];
   agent: {
     enabled: boolean;
     lastRunAt: string | null;

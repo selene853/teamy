@@ -19,6 +19,7 @@ import type {
   ConflictRegistry,
   AgentConfig,
   LineRange,
+  FigmaRef,
 } from '../types.js';
 
 // ---------------------------------------------------------------------------
@@ -417,6 +418,8 @@ function rangesIntersect(x: LineRange, y: LineRange): boolean {
  * same lines, or undefined. Needs `changedFiles` on both items.
  */
 export function findLineOverlap(a: WorkItem, b: WorkItem): LineOverlap | undefined {
+  // Same file name in two different sources (for example two repositories) is not the same file.
+  if (a.source !== b.source) return undefined;
   for (const fa of a.changedFiles ?? []) {
     const fb = (b.changedFiles ?? []).find((f) => f.filename === fa.filename);
     if (!fb) continue;
@@ -528,6 +531,72 @@ export function detectOutOfScope(
       detectedAt: now,
       escalationDeadline: new Date(now.getTime() + escalationThresholdMs),
     });
+  }
+  return conflicts;
+}
+
+// ---------------------------------------------------------------------------
+// 6. detectDesignClashes — two people work from the same Figma file or frame
+// ---------------------------------------------------------------------------
+export interface SharedDesign {
+  fileKey: string;
+  /** Set when both links point at the same frame. */
+  nodeId?: string;
+  a: FigmaRef;
+  b: FigmaRef;
+}
+/**
+ * Pure: the first Figma file two work items both link to, or undefined. Links
+ * to different frames of one file do not count. A link to the whole file counts
+ * against any frame of it.
+ */
+export function findSharedDesign(a: WorkItem, b: WorkItem): SharedDesign | undefined {
+  for (const ra of a.figmaRefs ?? []) {
+    for (const rb of b.figmaRefs ?? []) {
+      if (ra.fileKey !== rb.fileKey) continue;
+      if (ra.nodeId && rb.nodeId && ra.nodeId !== rb.nodeId) continue;
+      const nodeId = ra.nodeId && ra.nodeId === rb.nodeId ? ra.nodeId : undefined;
+      return { fileKey: ra.fileKey, ...(nodeId ? { nodeId } : {}), a: ra, b: rb };
+    }
+  }
+  return undefined;
+}
+/**
+ * Detects two open Work_Items, last changed by different teammates, that link
+ * to the same Figma file or frame. Does nothing for items without links.
+ * Severity comes from the standard scoring and is never lowered.
+ */
+export function detectDesignClashes(
+  snapshot: ReadonlyMap<WorkItemId, WorkItem>,
+  existing: ConflictRegistry,
+  escalationThresholdMs: number,
+  now: Date = new Date(),
+): Conflict[] {
+  const items = [...snapshot.values()].filter((i) => i.status !== 'closed' && (i.figmaRefs?.length ?? 0) > 0);
+  const existingKeys = existingKeySet(existing);
+  const conflicts: Conflict[] = [];
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const a = items[i];
+      const b = items[j];
+      if (!a || !b) continue;
+      if (a.lastModifiedBy === b.lastModifiedBy) continue;
+      if (!findSharedDesign(a, b)) continue;
+      const affectedItems = [a, b];
+      const affectedWorkItems = affectedItems.map((x) => x.id);
+      if (existingKeys.has(registryKey('design', affectedWorkItems))) continue;
+      const affectedTeammates = uniqueTeammates(affectedItems);
+      conflicts.push({
+        id: newConflictId(),
+        type: 'design',
+        severity: scoreSeverity(affectedTeammates, affectedItems),
+        status: 'open',
+        affectedWorkItems,
+        affectedTeammates,
+        detectedAt: now,
+        escalationDeadline: new Date(now.getTime() + escalationThresholdMs),
+      });
+    }
   }
   return conflicts;
 }

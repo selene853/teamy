@@ -226,10 +226,11 @@ export function App() {
         }
         onReset={() => {
           const demo = state.source.kind === 'demo';
-          if (window.confirm(demo ? 'Reset all demo data and start over?' : 'Re-sync from GitHub? Detected conflicts and approvals will be cleared.')) {
+          const platform = state.source.kind === 'figma' ? 'Figma' : state.source.kind === 'gitlab' ? 'GitLab' : state.source.kind === 'multi' ? 'all sources' : 'GitHub';
+          if (window.confirm(demo ? 'Reset all demo data and start over?' : `Re-sync from ${platform}? Detected conflicts and approvals will be cleared.`)) {
             setChats({});
             setSelectedKey(null);
-            void guard(() => api.reset(), demo ? 'Demo data reset.' : 'Re-synced from GitHub.');
+            void guard(() => api.reset(), demo ? 'Demo data reset.' : `Re-synced from ${platform}.`);
           }
         }}
       />

@@ -26,6 +26,15 @@ export interface ChangedFile {
   /** Lines this change edits or inserts at, in the base version of the file. Empty when unknown. */
   ranges: LineRange[];
 }
+/** A Figma file, and optionally one frame in it, that a work item links to. Links only, never design content. */
+export interface FigmaRef {
+  fileKey: string;
+  /** Frame id such as "12:34". Absent when the link points at the whole file. */
+  nodeId?: string;
+  /** Filled only when a Figma token is set. */
+  fileName?: string;
+  lastModified?: Date;
+}
 export interface WorkItem {
   id: WorkItemId;
   title: string;
@@ -42,10 +51,14 @@ export interface WorkItem {
   resourceKey: string;
   /** Files this item changes and which lines. Only filled when the source can provide it (GitHub with a token). */
   changedFiles?: ChangedFile[];
+  /** Figma files this item links to in its description. Only filled by sources that can read links (GitHub). */
+  figmaRefs?: FigmaRef[];
+  /** Tag of the source this item came from, set only when several sources run at once (see shell/multiSource.ts). */
+  source?: string;
 }
 
 /** Every conflict type the agent can detect. Add the id here and register a definition in core/conflictTypes.ts. */
-export type ConflictType = 'resource' | 'decision' | 'dependency' | 'overlap' | 'scope';
+export type ConflictType = 'resource' | 'decision' | 'dependency' | 'overlap' | 'scope' | 'design';
 export interface Conflict {
   id: ConflictId;
   type: ConflictType;

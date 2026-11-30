@@ -13,9 +13,11 @@ import {
   detectConcurrentEdits,
   detectDecisionConflicts,
   detectDependencyConflicts,
+  detectDesignClashes,
   detectLineOverlaps,
   detectOutOfScope,
   findLineOverlap,
+  findSharedDesign,
   findOutOfScopePath,
   parseScope,
 } from './conflictDetectors.js';
@@ -35,6 +37,8 @@ export type DetectFn = (
 
 export interface ConflictTypeDef {
   id: ConflictType;
+  /** 'built-in' for the types that ship with Teamy, 'custom' for types added with /new-conflict-type. */
+  origin: 'built-in' | 'custom';
   /** Short name, for example "Resource". */
   name: string;
   /** Label used on a conflict, for example "Resource conflict". */
@@ -67,6 +71,7 @@ const NO_ITEMS = 'Teamy found overlapping changes between these work items.';
 
 const resource: ConflictTypeDef = {
   id: 'resource',
+  origin: 'built-in',
   name: 'Resource',
   label: 'Resource conflict',
   summary: 'Two teammates change the same file.',
@@ -92,6 +97,7 @@ const resource: ConflictTypeDef = {
 
 const decision: ConflictTypeDef = {
   id: 'decision',
+  origin: 'built-in',
   name: 'Decision',
   label: 'Decision conflict',
   summary: 'Same area, different versions of one dependency.',
@@ -118,6 +124,7 @@ const decision: ConflictTypeDef = {
 
 const dependency: ConflictTypeDef = {
   id: 'dependency',
+  origin: 'built-in',
   name: 'Dependency',
   label: 'Dependency conflict',
   summary: 'An item depends on one that was closed, blocked or changed by someone else.',
@@ -145,6 +152,7 @@ const dependency: ConflictTypeDef = {
 
 const overlap: ConflictTypeDef = {
   id: 'overlap',
+  origin: 'built-in',
   name: 'Line overlap',
   label: 'Line overlap conflict',
   summary: 'Two changes edit the same lines of one file.',
@@ -178,6 +186,7 @@ function projectScope(): string[] {
 }
 const scope: ConflictTypeDef = {
   id: 'scope',
+  origin: 'custom',
   name: 'Out of scope',
   label: 'Out-of-scope conflict',
   summary: 'Open work touches an area outside the project scope.',
@@ -204,11 +213,42 @@ const scope: ConflictTypeDef = {
     return `${ctx.name(a.lastModifiedBy)} (#${a.id}) is changing ${path}, which is outside the project scope (${sc.join(', ')}).`;
   },
 };
+const design: ConflictTypeDef = {
+  id: 'design',
+  origin: 'custom',
+  name: 'Design clash',
+  label: 'Design clash conflict',
+  summary: 'Two people work from the same Figma file or frame.',
+  flags:
+    'Two open work items, last changed by different people, point at the same Figma frame, or one points at the whole file. From the Figma source the frames come from open comments (needs a Figma token); from GitHub they come from Figma links in the description. Links to different frames of one file do not count. Severity comes from the standard scoring and is never lowered.',
+  evidence: 'The Figma file (and frame if both name one), both work items and both people. Teamy keeps file and frame ids only, not design content or comment text.',
+  action: 'Agree who owns the design change, or split the work by frame, before both edit it.',
+  reason: 'two people work on the same Figma design, so their changes may contradict each other',
+  detect: detectDesignClashes,
+  proposeAction: (c) =>
+    `Resolve design clash: agree who owns the shared Figma design, or split it by frame, ` +
+    `for work items [${c.affectedWorkItems.join(', ')}].`,
+  headline(c, ctx) {
+    const [a, b] = firstTwo(c, ctx);
+    const s = a && b ? findSharedDesign(a, b) : undefined;
+    const name = s?.a.fileName ?? s?.b.fileName;
+    return s ? `Same Figma design${name ? `: ${name}` : ''}` : 'Shared Figma design';
+  },
+  finding(c, ctx) {
+    const [a, b] = firstTwo(c, ctx);
+    if (!a || !b) return NO_ITEMS;
+    const s = findSharedDesign(a, b);
+    if (!s) return NO_ITEMS;
+    const name = s.a.fileName ?? s.b.fileName;
+    const what = `${name ? `the Figma file "${name}"` : `Figma file ${s.fileKey}`}${s.nodeId ? ` (frame ${s.nodeId})` : ''}`;
+    return `${ctx.name(a.lastModifiedBy)} (#${a.id}) and ${ctx.name(b.lastModifiedBy)} (#${b.id}) both work on ${what}.`;
+  },
+};
 /** Typed as a Record so a type missing from the registry is a compile error. */
-export const CONFLICT_TYPES: Record<ConflictType, ConflictTypeDef> = { resource, decision, dependency, overlap, scope };
+export const CONFLICT_TYPES: Record<ConflictType, ConflictTypeDef> = { resource, decision, dependency, overlap, scope, design };
 
 /** Registration order is also detection order. */
-export const CONFLICT_TYPE_LIST: ConflictTypeDef[] = [resource, decision, dependency, overlap, scope];
+export const CONFLICT_TYPE_LIST: ConflictTypeDef[] = [resource, decision, dependency, overlap, scope, design];
 
 export function conflictTypeDef(id: ConflictType): ConflictTypeDef {
   return CONFLICT_TYPES[id];
@@ -217,6 +257,7 @@ export function conflictTypeDef(id: ConflictType): ConflictTypeDef {
 /** The parts of a definition that are safe to send to the dashboard (no functions). */
 export interface ConflictTypeInfo {
   id: ConflictType;
+  origin: 'built-in' | 'custom';
   name: string;
   label: string;
   summary: string;
@@ -226,8 +267,9 @@ export interface ConflictTypeInfo {
 }
 
 export function describeConflictTypes(): ConflictTypeInfo[] {
-  return CONFLICT_TYPE_LIST.map(({ id, name, label, summary, flags, evidence, action }) => ({
+  return CONFLICT_TYPE_LIST.map(({ id, origin, name, label, summary, flags, evidence, action }) => ({
     id,
+    origin,
     name,
     label,
     summary,

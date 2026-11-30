@@ -32,7 +32,7 @@ export function TopBar({ state, query, onQuery, onRun, onToggleAgent, assistantO
       />
       <div className="topbar-right">
         <span className={`source-tag ${state.source.kind}`} title="Where work items come from">
-          {state.source.kind === 'github' ? `GitHub · ${state.source.label}` : state.source.label}
+          {state.source.kind === 'github' ? `GitHub · ${state.source.label}` : state.source.kind === 'figma' ? `Figma · ${state.source.label}` : state.source.kind === 'gitlab' ? `GitLab · ${state.source.label}` : state.source.kind === 'multi' ? `${state.sources.length} sources · ${state.source.label}` : state.source.label}
         </span>
         <span className="agent-status">
           <span className={`dot ${agent.enabled ? 'on' : 'off'}`} />

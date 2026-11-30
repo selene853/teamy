@@ -47,3 +47,22 @@ describe('github connector changed lines', () => {
     expect(items.every((i) => i.changedFiles === undefined)).toBe(true);
   });
 });
+
+describe('github connector figma links', () => {
+  it('reads Figma links from the body and leaves items without links alone', async () => {
+    const fetchImpl = (async (input: string | URL) => {
+      const url = String(input);
+      const ok = (json: unknown) => new Response(JSON.stringify(json), { status: 200, headers: { 'content-type': 'application/json' } });
+      if (url.includes('state=open')) {
+        return ok([
+          { number: 1, title: 'A', state: 'open', user: { login: 'Ana' }, updated_at: '2026-11-28T10:00:00Z', body: 'Design: https://www.figma.com/design/Ab12Cd34Ef56Gh/X?node-id=1-2' },
+          { number: 2, title: 'B', state: 'open', user: { login: 'Ben' }, updated_at: '2026-11-28T10:00:00Z', body: 'no link' },
+        ]);
+      }
+      return ok([]);
+    }) as typeof fetch;
+    const items = await createGitHubConnector({ owner: 'o', repo: 'r', fetchImpl }).fetchAll();
+    expect(items.find((i) => i.id === '1')!.figmaRefs).toEqual([{ fileKey: 'Ab12Cd34Ef56Gh', nodeId: '1:2' }]);
+    expect(items.find((i) => i.id === '2')!.figmaRefs).toBeUndefined();
+  });
+});
